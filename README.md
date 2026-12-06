@@ -195,4 +195,4 @@ Mates stands on open-source work. The oscillator is Plaits, Wave Scan's waves ar
 
 ## ModConcepts
 
-The logo files are in `brand/` (`python3 brand/make_brand.py` draws them again): the mark, the logo for dark and light backgrounds, a square icon and the banner above. The wordmark is Fira Sans (SIL Open Font License, `design/fonts/OFL.txt`).
+The logo is a patch lead: a plug, its cable underlining the name, and a plug at the far end; the icon is MC on the same lead. The files are in `brand/` (`python3 brand/make_brand.py` draws them again): the logo for dark and light backgrounds, the banner above, the MC icon (dark and light), and the small version the plugin's pages show in their header. The wordmark is Fira Sans (SIL Open Font License, `design/fonts/OFL.txt`).

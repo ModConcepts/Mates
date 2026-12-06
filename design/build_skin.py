@@ -213,23 +213,23 @@ def save_bg(skin, name, img):
     return skin.image(name, A.finish(img).convert("RGB"))
 
 
-_MARK = None
+_HEADER = None
 
 
-def brand_mark(img, x, cy, size):
-    """ModConcepts' mark (brand/modconcepts-mark-96.png, made by brand/make_brand.py) at x, centred on cy."""
-    global _MARK
-    if _MARK is None:
-        _MARK = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "brand",
-                                        "modconcepts-mark-96.png")).convert("RGBA")
-    m = _MARK.resize((size * A.S, size * A.S), Image.LANCZOS)
-    img.alpha_composite(m, (int(x * A.S), int((cy - size / 2) * A.S)))
+def brand_header(img, x, y):
+    """ModConcepts' header logo (a plug, its cable under MODCONCEPTS, a plug), top-left at x, y:
+    brand/modconcepts-header-2x.png, made by brand/make_brand.py at the skins' 2x."""
+    global _HEADER
+    if _HEADER is None:
+        _HEADER = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "brand",
+                                          "modconcepts-header-2x.png")).convert("RGBA")
+    h = _HEADER if A.S == 2 else _HEADER.resize((_HEADER.width * A.S // 2, _HEADER.height * A.S // 2), Image.LANCZOS)
+    img.alpha_composite(h, (int(x * A.S), int(y * A.S)))
 
 
 def header(img, d):
     A.text(d, (28, 30), "MATES", A.F("Bold", 26), A.INK, "lm", spacing=6)
-    brand_mark(img, 150, 30, 24)
-    A.text(d, (176, 32), "MODCONCEPTS", A.F("Light", 14), A.INK_DIM, "lm", spacing=1.5)
+    brand_header(img, 150, 17)
 
 
 def panel(d, box, accent=None, r=14):
@@ -290,8 +290,7 @@ def engine_vis(e):
 
 def header_mates(img, d):
     A.text(d, (28, 30), "MATES", A.F("Bold", 26), A.INK, "lm", spacing=6)
-    brand_mark(img, 150, 30, 24)
-    A.text(d, (176, 32), "MODCONCEPTS", A.F("Light", 14), A.INK_DIM, "lm", spacing=1.5)
+    brand_header(img, 150, 17)
 
 
 def mosc_background(b):
