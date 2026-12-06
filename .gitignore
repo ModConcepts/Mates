@@ -1,0 +1,15 @@
+# built output (./build.sh makes these again)
+build/
+vst/build/
+dist/
+skins/
+.sdk-tools/
+__pycache__/
+*.pyc
+# your own Plaits Palette builds stay on your Mac (the install script copies them to the MPC);
+# stock Plaits is built in, from design/data/builtin.plaits-palette.json
+palette/*.plaits-palette.json
+*.wav
+*.hex
+.DS_Store
+*.zip

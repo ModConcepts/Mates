@@ -1,0 +1,15 @@
+{
+  "name": "Mates",
+  "manufacturer": "ModConcepts",
+  "version": "1.0.0",
+  "format": "vst2",
+  "kind": "instrument",
+  "uid": "MtsM",
+  "numInputs": 0,
+  "numOutputs": 2,
+  "category": "Synth",
+  "file32": "VST/mates-arm32.so",
+  "file64": "VST/mates-arm64.so",
+  "description": "Plaits macro oscillator playing a Plaits Palette build, from pads and MIDI, with a Ripples-style filter, a Beads granular processor and the Beads reverb, Maths-style function generators and a Marbles-style random sequencer. Plaits, Braids, Beads and Marbles by Emilie Gillet, MIT.",
+  "license": "MIT"
+}

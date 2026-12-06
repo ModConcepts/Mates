@@ -1,0 +1,3365 @@
+{
+  "name": "Mates",
+  "sections": [
+    {
+      "label": "MOSC",
+      "keys": [
+        "poly",
+        "model",
+        "harmonics",
+        "timbre",
+        "morph",
+        "twist",
+        "coarse",
+        "trig",
+        "spring"
+      ]
+    },
+    {
+      "label": "Settings",
+      "keys": [
+        "decay",
+        "colour",
+        "aux_mix",
+        "level",
+        "env_pitch",
+        "env_timbre",
+        "env_morph",
+        "fine",
+        "aux_mode",
+        "sub_osc",
+        "hold",
+        "atten",
+        "chord_table"
+      ]
+    },
+    {
+      "label": "Logic",
+      "keys": [
+        "frequency_logic",
+        "structure_logic",
+        "brightness_logic",
+        "damping_logic"
+      ]
+    },
+    {
+      "label": "Turing X",
+      "keys": [
+        "s5_type",
+        "s5_shape",
+        "s5_slope",
+        "s5_attack",
+        "s5_rate",
+        "s5_loop",
+        "s5_decay",
+        "s5_sync",
+        "s5_depth",
+        "s5_release",
+        "s5_sustain",
+        "position_logic"
+      ]
+    },
+    {
+      "label": "FG1",
+      "keys": [
+        "s1_type",
+        "s1_shape",
+        "s1_rate",
+        "s1_sync",
+        "s1_attack",
+        "s1_decay",
+        "s1_sustain",
+        "s1_release",
+        "s1_slope",
+        "s1_loop",
+        "s1_dest",
+        "s1_depth"
+      ]
+    },
+    {
+      "label": "FG2",
+      "keys": [
+        "s2_type",
+        "s2_shape",
+        "s2_rate",
+        "s2_sync",
+        "s2_attack",
+        "s2_decay",
+        "s2_sustain",
+        "s2_release",
+        "s2_slope",
+        "s2_loop",
+        "s2_dest",
+        "s2_depth"
+      ]
+    },
+    {
+      "label": "FG3",
+      "keys": [
+        "s3_type",
+        "s3_shape",
+        "s3_rate",
+        "s3_sync",
+        "s3_attack",
+        "s3_decay",
+        "s3_sustain",
+        "s3_release",
+        "s3_slope",
+        "s3_loop",
+        "s3_dest",
+        "s3_depth"
+      ]
+    },
+    {
+      "label": "FG4",
+      "keys": [
+        "s4_type",
+        "s4_shape",
+        "s4_rate",
+        "s4_sync",
+        "s4_attack",
+        "s4_decay",
+        "s4_sustain",
+        "s4_release",
+        "s4_slope",
+        "s4_loop",
+        "s4_dest",
+        "s4_depth"
+      ]
+    },
+    {
+      "label": "Fltr",
+      "keys": [
+        "rpl_freq",
+        "rpl_res",
+        "rpl_drive",
+        "rpl_mix",
+        "rpl_fm",
+        "rpa_attack",
+        "rpa_decay",
+        "rpa_slope",
+        "rpa_depth",
+        "rpb_attack",
+        "rpb_decay",
+        "rpb_slope",
+        "rpb_depth"
+      ]
+    },
+    {
+      "label": "Grain",
+      "keys": [
+        "grn_time",
+        "grn_size",
+        "grn_shape",
+        "grn_pitch",
+        "grn_time_rnd",
+        "grn_size_rnd",
+        "grn_shape_rnd",
+        "grn_pitch_rnd",
+        "grn_density",
+        "grn_feedback",
+        "grn_mix"
+      ]
+    },
+    {
+      "label": "Turing",
+      "keys": [
+        "mrb_rate",
+        "mrb_tbias",
+        "mrb_jitter",
+        "mrb_gate",
+        "mrb_spread",
+        "mrb_xbias",
+        "mrb_steps",
+        "mrb_dejavu",
+        "mrb_length"
+      ]
+    },
+    {
+      "label": "Routing",
+      "keys": [
+        "aux_mix",
+        "s5_slope",
+        "s5_loop",
+        "s5_depth",
+        "position_logic",
+        "fg1_frequency",
+        "fg1_structure",
+        "fg1_brightness",
+        "fg1_damping",
+        "fg1_position",
+        "fg2_frequency",
+        "fg2_structure",
+        "fg2_brightness",
+        "fg2_damping",
+        "fg2_position",
+        "fg3_frequency",
+        "fg3_structure",
+        "fg3_brightness",
+        "fg3_damping",
+        "fg3_position",
+        "fg4_frequency",
+        "fg4_structure",
+        "fg4_brightness",
+        "fg4_damping",
+        "fg4_position",
+        "frequency_mix",
+        "structure_mix",
+        "brightness_mix",
+        "damping_mix",
+        "position_mix",
+        "rpl_fm",
+        "rpa_depth",
+        "rpb_depth",
+        "route1_dest",
+        "route2_dest",
+        "route3_dest",
+        "route4_dest",
+        "live_view"
+      ]
+    }
+  ],
+  "params": [
+    {
+      "key": "poly",
+      "name": "Polyphony",
+      "options": [
+        "1",
+        "2",
+        "4"
+      ],
+      "default": "1"
+    },
+    {
+      "key": "model",
+      "name": "Model",
+      "min": 0,
+      "max": 39,
+      "default": 0,
+      "unit": "",
+      "display": "int"
+    },
+    {
+      "key": "coarse",
+      "name": "Coarse",
+      "min": -36,
+      "max": 36,
+      "default": 0,
+      "unit": "st",
+      "display": "int"
+    },
+    {
+      "key": "fine",
+      "name": "Fine",
+      "min": -1,
+      "max": 1,
+      "default": 0.0
+    },
+    {
+      "key": "harmonics",
+      "name": "Harmonics",
+      "min": 0,
+      "max": 1,
+      "default": 0.5
+    },
+    {
+      "key": "timbre",
+      "name": "Timbre",
+      "min": 0,
+      "max": 1,
+      "default": 0.5
+    },
+    {
+      "key": "morph",
+      "name": "Morph",
+      "min": 0,
+      "max": 1,
+      "default": 0.5
+    },
+    {
+      "key": "twist",
+      "name": "Twist",
+      "min": 0,
+      "max": 1,
+      "default": 0.5
+    },
+    {
+      "key": "level",
+      "name": "Level",
+      "min": 0,
+      "max": 1,
+      "default": 0.75
+    },
+    {
+      "key": "trig",
+      "name": "Trig",
+      "options": [
+        "Trigger",
+        "Gate",
+        "Vel Trig",
+        "Vel Gate"
+      ],
+      "default": "Gate"
+    },
+    {
+      "key": "decay",
+      "name": "LPG Decay",
+      "min": 0,
+      "max": 1,
+      "default": 0.5
+    },
+    {
+      "key": "colour",
+      "name": "LPG Colour",
+      "min": 0,
+      "max": 1,
+      "default": 0.5
+    },
+    {
+      "key": "aux_mix",
+      "name": "Aux Mix",
+      "min": 0,
+      "max": 1,
+      "default": 0.0
+    },
+    {
+      "key": "env_pitch",
+      "name": "Env > Pitch",
+      "min": -1,
+      "max": 1,
+      "default": 0.0
+    },
+    {
+      "key": "env_timbre",
+      "name": "Env > Timbre",
+      "min": -1,
+      "max": 1,
+      "default": 0.0
+    },
+    {
+      "key": "env_morph",
+      "name": "Env > Morph",
+      "min": -1,
+      "max": 1,
+      "default": 0.0
+    },
+    {
+      "key": "aux_mode",
+      "name": "Aux Out",
+      "options": [
+        "Aux",
+        "Stereo",
+        "Sub Osc"
+      ],
+      "default": "Stereo"
+    },
+    {
+      "key": "sub_osc",
+      "name": "Sub Osc",
+      "options": [
+        "Square",
+        "Sqr -1",
+        "Sqr -2",
+        "Sine",
+        "Sine -1",
+        "Sine -2"
+      ],
+      "default": "Square"
+    },
+    {
+      "key": "hold",
+      "name": "Hold",
+      "options": [
+        "Off",
+        "S&H"
+      ],
+      "default": "Off"
+    },
+    {
+      "key": "atten",
+      "name": "Attenuverters",
+      "options": [
+        "Stock",
+        "Drift",
+        "Step"
+      ],
+      "default": "Stock"
+    },
+    {
+      "key": "chord_table",
+      "name": "Chord Table",
+      "min": 0,
+      "max": 15,
+      "default": 0,
+      "unit": "",
+      "display": "int"
+    },
+    {
+      "key": "s1_type",
+      "name": "FG1 Type",
+      "options": [
+        "LFO",
+        "ADSR",
+        "AD"
+      ],
+      "default": "AD"
+    },
+    {
+      "key": "s1_shape",
+      "name": "FG1 Shape",
+      "options": [
+        "Sine",
+        "Triangle",
+        "Saw",
+        "Square"
+      ],
+      "default": "Sine"
+    },
+    {
+      "key": "s1_rate",
+      "name": "FG1 Sync",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "s1_sync",
+      "name": "FG1 Sync",
+      "options": [
+        "Off",
+        "On"
+      ],
+      "default": "Off"
+    },
+    {
+      "key": "s1_attack",
+      "name": "FG1 Attack",
+      "min": 0,
+      "max": 1,
+      "default": 0.14,
+      "dynamic_display": true
+    },
+    {
+      "key": "s1_decay",
+      "name": "FG1 Decay",
+      "min": 0,
+      "max": 1,
+      "default": 0.42,
+      "dynamic_display": true
+    },
+    {
+      "key": "s1_sustain",
+      "name": "FG1 Sustain",
+      "min": 0,
+      "max": 1,
+      "default": 0.0
+    },
+    {
+      "key": "s1_release",
+      "name": "FG1 Release",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "dynamic_display": true
+    },
+    {
+      "key": "s1_slope",
+      "name": "FG1 Slope",
+      "min": -1,
+      "max": 1,
+      "default": 0.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "s1_loop",
+      "name": "FG1 Loop",
+      "options": [
+        "Off",
+        "Loop"
+      ],
+      "default": "Off"
+    },
+    {
+      "key": "s2_type",
+      "name": "FG2 Type",
+      "options": [
+        "LFO",
+        "ADSR",
+        "AD"
+      ],
+      "default": "AD"
+    },
+    {
+      "key": "s2_shape",
+      "name": "FG2 Shape",
+      "options": [
+        "Sine",
+        "Triangle",
+        "Saw",
+        "Square"
+      ],
+      "default": "Sine"
+    },
+    {
+      "key": "s2_rate",
+      "name": "FG2 Sync",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "s2_sync",
+      "name": "FG2 Sync",
+      "options": [
+        "Off",
+        "On"
+      ],
+      "default": "Off"
+    },
+    {
+      "key": "s2_attack",
+      "name": "FG2 Attack",
+      "min": 0,
+      "max": 1,
+      "default": 0.14,
+      "dynamic_display": true
+    },
+    {
+      "key": "s2_decay",
+      "name": "FG2 Decay",
+      "min": 0,
+      "max": 1,
+      "default": 0.42,
+      "dynamic_display": true
+    },
+    {
+      "key": "s2_sustain",
+      "name": "FG2 Sustain",
+      "min": 0,
+      "max": 1,
+      "default": 0.0
+    },
+    {
+      "key": "s2_release",
+      "name": "FG2 Release",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "dynamic_display": true
+    },
+    {
+      "key": "s2_slope",
+      "name": "FG2 Slope",
+      "min": -1,
+      "max": 1,
+      "default": 0.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "s2_loop",
+      "name": "FG2 Loop",
+      "options": [
+        "Off",
+        "Loop"
+      ],
+      "default": "Off"
+    },
+    {
+      "key": "s3_type",
+      "name": "FG3 Type",
+      "options": [
+        "LFO",
+        "ADSR",
+        "AD"
+      ],
+      "default": "AD"
+    },
+    {
+      "key": "s3_shape",
+      "name": "FG3 Shape",
+      "options": [
+        "Sine",
+        "Triangle",
+        "Saw",
+        "Square"
+      ],
+      "default": "Sine"
+    },
+    {
+      "key": "s3_rate",
+      "name": "FG3 Sync",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "s3_sync",
+      "name": "FG3 Sync",
+      "options": [
+        "Off",
+        "On"
+      ],
+      "default": "Off"
+    },
+    {
+      "key": "s3_attack",
+      "name": "FG3 Attack",
+      "min": 0,
+      "max": 1,
+      "default": 0.14,
+      "dynamic_display": true
+    },
+    {
+      "key": "s3_decay",
+      "name": "FG3 Decay",
+      "min": 0,
+      "max": 1,
+      "default": 0.42,
+      "dynamic_display": true
+    },
+    {
+      "key": "s3_sustain",
+      "name": "FG3 Sustain",
+      "min": 0,
+      "max": 1,
+      "default": 0.0
+    },
+    {
+      "key": "s3_release",
+      "name": "FG3 Release",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "dynamic_display": true
+    },
+    {
+      "key": "s3_slope",
+      "name": "FG3 Slope",
+      "min": -1,
+      "max": 1,
+      "default": 0.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "s3_loop",
+      "name": "FG3 Loop",
+      "options": [
+        "Off",
+        "Loop"
+      ],
+      "default": "Off"
+    },
+    {
+      "key": "s4_type",
+      "name": "FG4 Type",
+      "options": [
+        "LFO",
+        "ADSR",
+        "AD"
+      ],
+      "default": "AD"
+    },
+    {
+      "key": "s4_shape",
+      "name": "FG4 Shape",
+      "options": [
+        "Sine",
+        "Triangle",
+        "Saw",
+        "Square"
+      ],
+      "default": "Sine"
+    },
+    {
+      "key": "s4_rate",
+      "name": "FG4 Sync",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "s4_sync",
+      "name": "FG4 Sync",
+      "options": [
+        "Off",
+        "On"
+      ],
+      "default": "Off"
+    },
+    {
+      "key": "s4_attack",
+      "name": "FG4 Attack",
+      "min": 0,
+      "max": 1,
+      "default": 0.14,
+      "dynamic_display": true
+    },
+    {
+      "key": "s4_decay",
+      "name": "FG4 Decay",
+      "min": 0,
+      "max": 1,
+      "default": 0.42,
+      "dynamic_display": true
+    },
+    {
+      "key": "s4_sustain",
+      "name": "FG4 Sustain",
+      "min": 0,
+      "max": 1,
+      "default": 0.0
+    },
+    {
+      "key": "s4_release",
+      "name": "FG4 Release",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "dynamic_display": true
+    },
+    {
+      "key": "s4_slope",
+      "name": "FG4 Slope",
+      "min": -1,
+      "max": 1,
+      "default": 0.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "s4_loop",
+      "name": "FG4 Loop",
+      "options": [
+        "Off",
+        "Loop"
+      ],
+      "default": "Off"
+    },
+    {
+      "key": "s5_type",
+      "name": "Turing XA Source",
+      "options": [
+        "X1",
+        "X1 Smooth",
+        "X2",
+        "X2 Smooth",
+        "X3",
+        "X3 Smooth"
+      ],
+      "default": "X1"
+    },
+    {
+      "key": "s5_shape",
+      "name": "Turing XA Dest",
+      "options": [
+        "Off",
+        "MOSC Pitch",
+        "MOSC Model",
+        "MOSC Harmonics",
+        "MOSC Timbre",
+        "MOSC Morph",
+        "MOSC Twist",
+        "MOSC Grain D/W",
+        "MOSC Reverb",
+        "SET LPG Decay",
+        "SET LPG Colour",
+        "SET Aux Mix",
+        "SET Level",
+        "SET Env>Pitch",
+        "SET Env>Timbre",
+        "SET Env>Morph",
+        "SET Fine",
+        "FLTR Cutoff",
+        "FLTR Resonance",
+        "FLTR Drive",
+        "FLTR Mix",
+        "FLTR FGA Rise",
+        "FLTR FGA Fall",
+        "FLTR FGA Slope",
+        "FLTR FGA Depth",
+        "FLTR FGB Rise",
+        "FLTR FGB Fall",
+        "FLTR FGB Slope",
+        "FLTR FGB Depth",
+        "GRAIN Time",
+        "GRAIN Size",
+        "GRAIN Shape",
+        "GRAIN Pitch",
+        "GRAIN Time Rnd",
+        "GRAIN Size Rnd",
+        "GRAIN Shape Rnd",
+        "GRAIN Pitch Rnd",
+        "GRAIN Density",
+        "GRAIN Feedback",
+        "FG1 Rise",
+        "FG1 Fall",
+        "FG1 Slope",
+        "FG1 Clock",
+        "FG2 Rise",
+        "FG2 Fall",
+        "FG2 Slope",
+        "FG2 Clock",
+        "FG3 Rise",
+        "FG3 Fall",
+        "FG3 Slope",
+        "FG3 Clock",
+        "FG4 Rise",
+        "FG4 Fall",
+        "FG4 Slope",
+        "FG4 Clock",
+        "TURING Rate",
+        "TURING t Bias",
+        "TURING Jitter",
+        "TURING Gate",
+        "TURING Spread",
+        "TURING X Bias",
+        "TURING Steps",
+        "TURING Range",
+        "TURING Deja Vu",
+        "TURING Length",
+        "Notes"
+      ],
+      "default": "Off"
+    },
+    {
+      "key": "s5_rate",
+      "name": "Turing XB Dest",
+      "options": [
+        "Off",
+        "MOSC Pitch",
+        "MOSC Model",
+        "MOSC Harmonics",
+        "MOSC Timbre",
+        "MOSC Morph",
+        "MOSC Twist",
+        "MOSC Grain D/W",
+        "MOSC Reverb",
+        "SET LPG Decay",
+        "SET LPG Colour",
+        "SET Aux Mix",
+        "SET Level",
+        "SET Env>Pitch",
+        "SET Env>Timbre",
+        "SET Env>Morph",
+        "SET Fine",
+        "FLTR Cutoff",
+        "FLTR Resonance",
+        "FLTR Drive",
+        "FLTR Mix",
+        "FLTR FGA Rise",
+        "FLTR FGA Fall",
+        "FLTR FGA Slope",
+        "FLTR FGA Depth",
+        "FLTR FGB Rise",
+        "FLTR FGB Fall",
+        "FLTR FGB Slope",
+        "FLTR FGB Depth",
+        "GRAIN Time",
+        "GRAIN Size",
+        "GRAIN Shape",
+        "GRAIN Pitch",
+        "GRAIN Time Rnd",
+        "GRAIN Size Rnd",
+        "GRAIN Shape Rnd",
+        "GRAIN Pitch Rnd",
+        "GRAIN Density",
+        "GRAIN Feedback",
+        "FG1 Rise",
+        "FG1 Fall",
+        "FG1 Slope",
+        "FG1 Clock",
+        "FG2 Rise",
+        "FG2 Fall",
+        "FG2 Slope",
+        "FG2 Clock",
+        "FG3 Rise",
+        "FG3 Fall",
+        "FG3 Slope",
+        "FG3 Clock",
+        "FG4 Rise",
+        "FG4 Fall",
+        "FG4 Slope",
+        "FG4 Clock",
+        "TURING Rate",
+        "TURING t Bias",
+        "TURING Jitter",
+        "TURING Gate",
+        "TURING Spread",
+        "TURING X Bias",
+        "TURING Steps",
+        "TURING Range",
+        "TURING Deja Vu",
+        "TURING Length",
+        "Notes"
+      ],
+      "default": "Off"
+    },
+    {
+      "key": "s5_sync",
+      "name": "Turing XC Dest",
+      "options": [
+        "Off",
+        "MOSC Pitch",
+        "MOSC Model",
+        "MOSC Harmonics",
+        "MOSC Timbre",
+        "MOSC Morph",
+        "MOSC Twist",
+        "MOSC Grain D/W",
+        "MOSC Reverb",
+        "SET LPG Decay",
+        "SET LPG Colour",
+        "SET Aux Mix",
+        "SET Level",
+        "SET Env>Pitch",
+        "SET Env>Timbre",
+        "SET Env>Morph",
+        "SET Fine",
+        "FLTR Cutoff",
+        "FLTR Resonance",
+        "FLTR Drive",
+        "FLTR Mix",
+        "FLTR FGA Rise",
+        "FLTR FGA Fall",
+        "FLTR FGA Slope",
+        "FLTR FGA Depth",
+        "FLTR FGB Rise",
+        "FLTR FGB Fall",
+        "FLTR FGB Slope",
+        "FLTR FGB Depth",
+        "GRAIN Time",
+        "GRAIN Size",
+        "GRAIN Shape",
+        "GRAIN Pitch",
+        "GRAIN Time Rnd",
+        "GRAIN Size Rnd",
+        "GRAIN Shape Rnd",
+        "GRAIN Pitch Rnd",
+        "GRAIN Density",
+        "GRAIN Feedback",
+        "FG1 Rise",
+        "FG1 Fall",
+        "FG1 Slope",
+        "FG1 Clock",
+        "FG2 Rise",
+        "FG2 Fall",
+        "FG2 Slope",
+        "FG2 Clock",
+        "FG3 Rise",
+        "FG3 Fall",
+        "FG3 Slope",
+        "FG3 Clock",
+        "FG4 Rise",
+        "FG4 Fall",
+        "FG4 Slope",
+        "FG4 Clock",
+        "TURING Rate",
+        "TURING t Bias",
+        "TURING Jitter",
+        "TURING Gate",
+        "TURING Spread",
+        "TURING X Bias",
+        "TURING Steps",
+        "TURING Range",
+        "TURING Deja Vu",
+        "TURING Length",
+        "Notes"
+      ],
+      "default": "Off"
+    },
+    {
+      "key": "s5_attack",
+      "name": "Turing XB Source",
+      "options": [
+        "X1",
+        "X1 Smooth",
+        "X2",
+        "X2 Smooth",
+        "X3",
+        "X3 Smooth"
+      ],
+      "default": "X2"
+    },
+    {
+      "key": "s5_decay",
+      "name": "Turing XC Source",
+      "options": [
+        "X1",
+        "X1 Smooth",
+        "X2",
+        "X2 Smooth",
+        "X3",
+        "X3 Smooth"
+      ],
+      "default": "X3"
+    },
+    {
+      "key": "s5_sustain",
+      "name": "Turing XD Dest",
+      "options": [
+        "Off",
+        "MOSC Pitch",
+        "MOSC Model",
+        "MOSC Harmonics",
+        "MOSC Timbre",
+        "MOSC Morph",
+        "MOSC Twist",
+        "MOSC Grain D/W",
+        "MOSC Reverb",
+        "SET LPG Decay",
+        "SET LPG Colour",
+        "SET Aux Mix",
+        "SET Level",
+        "SET Env>Pitch",
+        "SET Env>Timbre",
+        "SET Env>Morph",
+        "SET Fine",
+        "FLTR Cutoff",
+        "FLTR Resonance",
+        "FLTR Drive",
+        "FLTR Mix",
+        "FLTR FGA Rise",
+        "FLTR FGA Fall",
+        "FLTR FGA Slope",
+        "FLTR FGA Depth",
+        "FLTR FGB Rise",
+        "FLTR FGB Fall",
+        "FLTR FGB Slope",
+        "FLTR FGB Depth",
+        "GRAIN Time",
+        "GRAIN Size",
+        "GRAIN Shape",
+        "GRAIN Pitch",
+        "GRAIN Time Rnd",
+        "GRAIN Size Rnd",
+        "GRAIN Shape Rnd",
+        "GRAIN Pitch Rnd",
+        "GRAIN Density",
+        "GRAIN Feedback",
+        "FG1 Rise",
+        "FG1 Fall",
+        "FG1 Slope",
+        "FG1 Clock",
+        "FG2 Rise",
+        "FG2 Fall",
+        "FG2 Slope",
+        "FG2 Clock",
+        "FG3 Rise",
+        "FG3 Fall",
+        "FG3 Slope",
+        "FG3 Clock",
+        "FG4 Rise",
+        "FG4 Fall",
+        "FG4 Slope",
+        "FG4 Clock",
+        "TURING Rate",
+        "TURING t Bias",
+        "TURING Jitter",
+        "TURING Gate",
+        "TURING Spread",
+        "TURING X Bias",
+        "TURING Steps",
+        "TURING Range",
+        "TURING Deja Vu",
+        "TURING Length",
+        "Notes"
+      ],
+      "default": "Off"
+    },
+    {
+      "key": "s5_release",
+      "name": "Turing XD Source",
+      "options": [
+        "X1",
+        "X1 Smooth",
+        "X2",
+        "X2 Smooth",
+        "X3",
+        "X3 Smooth"
+      ],
+      "default": "X2 Smooth"
+    },
+    {
+      "key": "s5_slope",
+      "name": "Turing XA Depth",
+      "min": -1,
+      "max": 1,
+      "default": 0.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "s5_loop",
+      "name": "Turing XB Depth",
+      "min": -1,
+      "max": 1,
+      "default": 0.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "s1_dest",
+      "name": "FG1 Dest",
+      "options": [
+        "Pitch",
+        "Timbre",
+        "Morph",
+        "Fine",
+        "Level"
+      ],
+      "default": "Pitch"
+    },
+    {
+      "key": "s1_depth",
+      "name": "FG1 Depth",
+      "min": -1,
+      "max": 1,
+      "default": 0.0
+    },
+    {
+      "key": "s2_dest",
+      "name": "FG2 Dest",
+      "options": [
+        "Pitch",
+        "Timbre",
+        "Morph",
+        "Fine",
+        "Level"
+      ],
+      "default": "Timbre"
+    },
+    {
+      "key": "s2_depth",
+      "name": "FG2 Depth",
+      "min": -1,
+      "max": 1,
+      "default": 0.0
+    },
+    {
+      "key": "s3_dest",
+      "name": "FG3 Dest",
+      "options": [
+        "Pitch",
+        "Timbre",
+        "Morph",
+        "Fine",
+        "Level"
+      ],
+      "default": "Morph"
+    },
+    {
+      "key": "s3_depth",
+      "name": "FG3 Depth",
+      "min": -1,
+      "max": 1,
+      "default": 0.0
+    },
+    {
+      "key": "s4_dest",
+      "name": "FG4 Dest",
+      "options": [
+        "Pitch",
+        "Timbre",
+        "Morph",
+        "Fine",
+        "Level"
+      ],
+      "default": "Fine"
+    },
+    {
+      "key": "s4_depth",
+      "name": "FG4 Depth",
+      "min": -1,
+      "max": 1,
+      "default": 0.0
+    },
+    {
+      "key": "s5_dest",
+      "name": "Palette Pick",
+      "min": 0,
+      "max": 9,
+      "default": 0,
+      "unit": "",
+      "display": "int"
+    },
+    {
+      "key": "s5_depth",
+      "name": "Turing XC Depth",
+      "min": -1,
+      "max": 1,
+      "default": 0.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "frequency_logic",
+      "name": "FG1 Logic",
+      "options": [
+        "Inverse",
+        "Or",
+        "Sum"
+      ],
+      "default": "Sum"
+    },
+    {
+      "key": "structure_logic",
+      "name": "FG2 Logic",
+      "options": [
+        "Inverse",
+        "Or",
+        "Sum"
+      ],
+      "default": "Sum"
+    },
+    {
+      "key": "brightness_logic",
+      "name": "FG3 Logic",
+      "options": [
+        "Inverse",
+        "Or",
+        "Sum"
+      ],
+      "default": "Sum"
+    },
+    {
+      "key": "damping_logic",
+      "name": "FG4 Logic",
+      "options": [
+        "Inverse",
+        "Or",
+        "Sum"
+      ],
+      "default": "Sum"
+    },
+    {
+      "key": "position_logic",
+      "name": "Turing XD Depth",
+      "min": -1,
+      "max": 1,
+      "default": 0.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "spring",
+      "name": "Reverb",
+      "min": 0,
+      "max": 1,
+      "default": 0.0
+    },
+    {
+      "key": "s1_scope",
+      "name": "FG1 Scope",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "s2_scope",
+      "name": "FG2 Scope",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "s3_scope",
+      "name": "FG3 Scope",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "s4_scope",
+      "name": "FG4 Scope",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "fg1_frequency",
+      "name": "FG1>Pitch",
+      "min": -1,
+      "max": 1,
+      "default": 0.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "fg1_structure",
+      "name": "FG1>Route 1",
+      "min": -1,
+      "max": 1,
+      "default": 0.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "fg1_brightness",
+      "name": "FG1>Route 2",
+      "min": -1,
+      "max": 1,
+      "default": 0.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "fg1_damping",
+      "name": "FG1>Route 3",
+      "min": -1,
+      "max": 1,
+      "default": 0.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "fg1_position",
+      "name": "FG1>Route 4",
+      "min": -1,
+      "max": 1,
+      "default": 0.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "fg2_frequency",
+      "name": "FG2>Pitch",
+      "min": -1,
+      "max": 1,
+      "default": 0.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "fg2_structure",
+      "name": "FG2>Route 1",
+      "min": -1,
+      "max": 1,
+      "default": 0.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "fg2_brightness",
+      "name": "FG2>Route 2",
+      "min": -1,
+      "max": 1,
+      "default": 0.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "fg2_damping",
+      "name": "FG2>Route 3",
+      "min": -1,
+      "max": 1,
+      "default": 0.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "fg2_position",
+      "name": "FG2>Route 4",
+      "min": -1,
+      "max": 1,
+      "default": 0.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "fg3_frequency",
+      "name": "FG3>Pitch",
+      "min": -1,
+      "max": 1,
+      "default": 0.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "fg3_structure",
+      "name": "FG3>Route 1",
+      "min": -1,
+      "max": 1,
+      "default": 0.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "fg3_brightness",
+      "name": "FG3>Route 2",
+      "min": -1,
+      "max": 1,
+      "default": 0.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "fg3_damping",
+      "name": "FG3>Route 3",
+      "min": -1,
+      "max": 1,
+      "default": 0.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "fg3_position",
+      "name": "FG3>Route 4",
+      "min": -1,
+      "max": 1,
+      "default": 0.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "fg4_frequency",
+      "name": "FG4>Pitch",
+      "min": -1,
+      "max": 1,
+      "default": 0.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "fg4_structure",
+      "name": "FG4>Route 1",
+      "min": -1,
+      "max": 1,
+      "default": 0.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "fg4_brightness",
+      "name": "FG4>Route 2",
+      "min": -1,
+      "max": 1,
+      "default": 0.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "fg4_damping",
+      "name": "FG4>Route 3",
+      "min": -1,
+      "max": 1,
+      "default": 0.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "fg4_position",
+      "name": "FG4>Route 4",
+      "min": -1,
+      "max": 1,
+      "default": 0.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "frequency_mix",
+      "name": "Pitch Mix",
+      "options": [
+        "Inverse",
+        "Or",
+        "Sum"
+      ],
+      "default": "Sum"
+    },
+    {
+      "key": "structure_mix",
+      "name": "Route 1 Mix",
+      "options": [
+        "Inverse",
+        "Or",
+        "Sum"
+      ],
+      "default": "Sum"
+    },
+    {
+      "key": "brightness_mix",
+      "name": "Route 2 Mix",
+      "options": [
+        "Inverse",
+        "Or",
+        "Sum"
+      ],
+      "default": "Sum"
+    },
+    {
+      "key": "damping_mix",
+      "name": "Route 3 Mix",
+      "options": [
+        "Inverse",
+        "Or",
+        "Sum"
+      ],
+      "default": "Sum"
+    },
+    {
+      "key": "position_mix",
+      "name": "Route 4 Mix",
+      "options": [
+        "Inverse",
+        "Or",
+        "Sum"
+      ],
+      "default": "Sum"
+    },
+    {
+      "key": "live_view",
+      "name": "Live View",
+      "options": [
+        "Off",
+        "On"
+      ],
+      "default": "Off"
+    },
+    {
+      "key": "mosc_wave",
+      "name": "View Mosc Wave",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mosc_engine",
+      "name": "View Mosc Engine",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mosc_lpg",
+      "name": "View Mosc Lpg",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "fg1_shape",
+      "name": "View Fg1 Shape",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "fg2_shape",
+      "name": "View Fg2 Shape",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "fg3_shape",
+      "name": "View Fg3 Shape",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "fg4_shape",
+      "name": "View Fg4 Shape",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "fg1_phase",
+      "name": "View Fg1 Phase",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "fg2_phase",
+      "name": "View Fg2 Phase",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "fg3_phase",
+      "name": "View Fg3 Phase",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "fg4_phase",
+      "name": "View Fg4 Phase",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "fg1_leds",
+      "name": "View Fg1 Leds",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "fg2_leds",
+      "name": "View Fg2 Leds",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "fg3_leds",
+      "name": "View Fg3 Leds",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "fg4_leds",
+      "name": "View Fg4 Leds",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "frequency_range",
+      "name": "View Frequency Range",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "structure_range",
+      "name": "View Structure Range",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "brightness_range",
+      "name": "View Brightness Range",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "damping_range",
+      "name": "View Damping Range",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "position_range",
+      "name": "View Position Range",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "frequency_out",
+      "name": "View Frequency Out",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "structure_out",
+      "name": "View Structure Out",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "brightness_out",
+      "name": "View Brightness Out",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "damping_out",
+      "name": "View Damping Out",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "position_out",
+      "name": "View Position Out",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_on",
+      "name": "Turing",
+      "options": [
+        "Off",
+        "Note",
+        "Mod"
+      ],
+      "default": "Off"
+    },
+    {
+      "key": "mrb_clock",
+      "name": "Turing Clock",
+      "options": [
+        "MPC",
+        "Free"
+      ],
+      "default": "MPC"
+    },
+    {
+      "key": "mrb_trange",
+      "name": "Turing t Range",
+      "options": [
+        "/4",
+        "x1",
+        "x4"
+      ],
+      "default": "x1"
+    },
+    {
+      "key": "mrb_tmode",
+      "name": "Turing t Mode",
+      "options": [
+        "Coin",
+        "Clusters",
+        "Drums",
+        "Divide",
+        "3 States",
+        "Markov"
+      ],
+      "default": "Coin"
+    },
+    {
+      "key": "mrb_scale",
+      "name": "Turing Scale",
+      "options": [
+        "Major",
+        "Minor",
+        "Penta",
+        "Pelog",
+        "Bhairav",
+        "Shri"
+      ],
+      "default": "Minor"
+    },
+    {
+      "key": "mrb_rate",
+      "name": "Turing Rate",
+      "min": 0,
+      "max": 1,
+      "default": 0.5
+    },
+    {
+      "key": "mrb_tbias",
+      "name": "Turing t Bias",
+      "min": 0,
+      "max": 1,
+      "default": 0.5
+    },
+    {
+      "key": "mrb_jitter",
+      "name": "Turing Jitter",
+      "min": 0,
+      "max": 1,
+      "default": 0.0
+    },
+    {
+      "key": "mrb_gate",
+      "name": "Turing Gate",
+      "min": 0,
+      "max": 1,
+      "default": 0.5
+    },
+    {
+      "key": "mrb_spread",
+      "name": "Turing Spread",
+      "min": 0,
+      "max": 1,
+      "default": 0.5
+    },
+    {
+      "key": "mrb_xbias",
+      "name": "Turing X Bias",
+      "min": 0,
+      "max": 1,
+      "default": 0.5
+    },
+    {
+      "key": "mrb_steps",
+      "name": "Turing Steps",
+      "min": 0,
+      "max": 1,
+      "default": 0.5
+    },
+    {
+      "key": "mrb_range",
+      "name": "Turing Range",
+      "options": [
+        "2 Oct",
+        "5 Oct",
+        "10 Oct"
+      ],
+      "default": "2 Oct"
+    },
+    {
+      "key": "mrb_dejavu",
+      "name": "Turing Deja Vu",
+      "min": 0,
+      "max": 1,
+      "default": 0.0
+    },
+    {
+      "key": "mrb_length",
+      "name": "Turing Length",
+      "min": 0,
+      "max": 1,
+      "default": 0.75
+    },
+    {
+      "key": "mrb_dv_t",
+      "name": "Turing DV t",
+      "options": [
+        "Off",
+        "On"
+      ],
+      "default": "On"
+    },
+    {
+      "key": "mrb_dv_x",
+      "name": "Turing DV X",
+      "options": [
+        "Off",
+        "On"
+      ],
+      "default": "On"
+    },
+    {
+      "key": "mrb_col1",
+      "name": "View Mrb Col1",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_col2",
+      "name": "View Mrb Col2",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_col3",
+      "name": "View Mrb Col3",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_col4",
+      "name": "View Mrb Col4",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_col5",
+      "name": "View Mrb Col5",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_col6",
+      "name": "View Mrb Col6",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_col7",
+      "name": "View Mrb Col7",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_col8",
+      "name": "View Mrb Col8",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_col9",
+      "name": "View Mrb Col9",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_col10",
+      "name": "View Mrb Col10",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_col11",
+      "name": "View Mrb Col11",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_col12",
+      "name": "View Mrb Col12",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_col13",
+      "name": "View Mrb Col13",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_col14",
+      "name": "View Mrb Col14",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_col15",
+      "name": "View Mrb Col15",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_col16",
+      "name": "View Mrb Col16",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_head",
+      "name": "View Mrb Head",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_loop",
+      "name": "View Mrb Loop",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_dist",
+      "name": "View Mrb Dist",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "rpl_on",
+      "name": "Fltr",
+      "options": [
+        "Bypass",
+        "On"
+      ],
+      "default": "Bypass"
+    },
+    {
+      "key": "rpl_mode",
+      "name": "Fltr Mode",
+      "options": [
+        "BP2",
+        "LP2",
+        "LP4",
+        "HP2"
+      ],
+      "default": "LP4"
+    },
+    {
+      "key": "rpl_freq",
+      "name": "Fltr Freq",
+      "min": 0,
+      "max": 1,
+      "default": 0.75
+    },
+    {
+      "key": "rpl_res",
+      "name": "Fltr Res",
+      "min": 0,
+      "max": 1,
+      "default": 0.2
+    },
+    {
+      "key": "rpl_drive",
+      "name": "Fltr Drive",
+      "min": 0,
+      "max": 1,
+      "default": 0.25
+    },
+    {
+      "key": "rpl_mix",
+      "name": "Fltr Mix",
+      "min": 0,
+      "max": 1,
+      "default": 1.0
+    },
+    {
+      "key": "rpl_fm",
+      "name": "Fltr FM",
+      "min": -1,
+      "max": 1,
+      "default": 0.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "rpl_key",
+      "name": "Fltr Key",
+      "options": [
+        "Off",
+        "50%",
+        "100%"
+      ],
+      "default": "Off"
+    },
+    {
+      "key": "rpa_attack",
+      "name": "Fltr FGA Rise",
+      "min": 0,
+      "max": 1,
+      "default": 0.14,
+      "dynamic_display": true
+    },
+    {
+      "key": "rpa_decay",
+      "name": "Fltr FGA Fall",
+      "min": 0,
+      "max": 1,
+      "default": 0.42,
+      "dynamic_display": true
+    },
+    {
+      "key": "rpa_slope",
+      "name": "Fltr FGA Slope",
+      "min": -1,
+      "max": 1,
+      "default": 0.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "rpa_depth",
+      "name": "Fltr FGA Depth",
+      "min": -1,
+      "max": 1,
+      "default": 0.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "rpa_loop",
+      "name": "Fltr FGA Loop",
+      "options": [
+        "Off",
+        "Loop"
+      ],
+      "default": "Off"
+    },
+    {
+      "key": "rpa_dest",
+      "name": "Fltr FGA Dest",
+      "options": [
+        "Freq",
+        "Res",
+        "Drive"
+      ],
+      "default": "Freq"
+    },
+    {
+      "key": "rpb_attack",
+      "name": "Fltr FGB Rise",
+      "min": 0,
+      "max": 1,
+      "default": 0.14,
+      "dynamic_display": true
+    },
+    {
+      "key": "rpb_decay",
+      "name": "Fltr FGB Fall",
+      "min": 0,
+      "max": 1,
+      "default": 0.42,
+      "dynamic_display": true
+    },
+    {
+      "key": "rpb_slope",
+      "name": "Fltr FGB Slope",
+      "min": -1,
+      "max": 1,
+      "default": 0.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "rpb_depth",
+      "name": "Fltr FGB Depth",
+      "min": -1,
+      "max": 1,
+      "default": 0.0,
+      "dynamic_display": true
+    },
+    {
+      "key": "rpb_loop",
+      "name": "Fltr FGB Loop",
+      "options": [
+        "Off",
+        "Loop"
+      ],
+      "default": "Off"
+    },
+    {
+      "key": "rpb_dest",
+      "name": "Fltr FGB Dest",
+      "options": [
+        "Freq",
+        "Res",
+        "Drive"
+      ],
+      "default": "Res"
+    },
+    {
+      "key": "rpl_view",
+      "name": "View Rpl View",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "rpl_sweep",
+      "name": "View Rpl Sweep",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "rpa_shape",
+      "name": "View Rpa Shape",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "rpb_shape",
+      "name": "View Rpb Shape",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "grn_on",
+      "name": "Grain",
+      "options": [
+        "Bypass",
+        "On"
+      ],
+      "default": "On"
+    },
+    {
+      "key": "grn_freeze",
+      "name": "Grain Freeze",
+      "options": [
+        "Off",
+        "On"
+      ],
+      "default": "Off"
+    },
+    {
+      "key": "grn_seed",
+      "name": "Grain Seed",
+      "options": [
+        "Note",
+        "MPC Clock",
+        "Latched"
+      ],
+      "default": "Note"
+    },
+    {
+      "key": "grn_quality",
+      "name": "Grain Quality",
+      "options": [
+        "Hi-Fi",
+        "Lo-Fi",
+        "Clean Tape",
+        "Dirty Tape"
+      ],
+      "default": "Clean Tape"
+    },
+    {
+      "key": "grn_time",
+      "name": "Grain Time",
+      "min": 0,
+      "max": 1,
+      "default": 0.3
+    },
+    {
+      "key": "grn_size",
+      "name": "Grain Size",
+      "min": 0,
+      "max": 1,
+      "default": 1.0
+    },
+    {
+      "key": "grn_shape",
+      "name": "Grain Shape",
+      "min": 0,
+      "max": 1,
+      "default": 0.6
+    },
+    {
+      "key": "grn_pitch",
+      "name": "Grain Pitch",
+      "min": 0,
+      "max": 1,
+      "default": 0.5
+    },
+    {
+      "key": "grn_time_rnd",
+      "name": "Grain Time Rnd",
+      "min": 0,
+      "max": 1,
+      "default": 0.5
+    },
+    {
+      "key": "grn_size_rnd",
+      "name": "Grain Size Rnd",
+      "min": 0,
+      "max": 1,
+      "default": 0.5
+    },
+    {
+      "key": "grn_shape_rnd",
+      "name": "Grain Shape Rnd",
+      "min": 0,
+      "max": 1,
+      "default": 0.5
+    },
+    {
+      "key": "grn_pitch_rnd",
+      "name": "Grain Pitch Rnd",
+      "min": 0,
+      "max": 1,
+      "default": 0.5
+    },
+    {
+      "key": "grn_density",
+      "name": "Grain Density",
+      "min": 0,
+      "max": 1,
+      "default": 0.7
+    },
+    {
+      "key": "grn_feedback",
+      "name": "Grain Feedback",
+      "min": 0,
+      "max": 1,
+      "default": 0.0
+    },
+    {
+      "key": "grn_mix",
+      "name": "Grain Dry/Wet",
+      "min": 0,
+      "max": 1,
+      "default": 0.0
+    },
+    {
+      "key": "grn_cloud",
+      "name": "View Grn Cloud",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "grn_strip",
+      "name": "View Grn Strip",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "route1_dest",
+      "name": "Route 1 Dest",
+      "options": [
+        "Off",
+        "MOSC Pitch",
+        "MOSC Model",
+        "MOSC Harmonics",
+        "MOSC Timbre",
+        "MOSC Morph",
+        "MOSC Twist",
+        "MOSC Grain D/W",
+        "MOSC Reverb",
+        "SET LPG Decay",
+        "SET LPG Colour",
+        "SET Aux Mix",
+        "SET Level",
+        "SET Env>Pitch",
+        "SET Env>Timbre",
+        "SET Env>Morph",
+        "SET Fine",
+        "FLTR Cutoff",
+        "FLTR Resonance",
+        "FLTR Drive",
+        "FLTR Mix",
+        "FLTR FGA Rise",
+        "FLTR FGA Fall",
+        "FLTR FGA Slope",
+        "FLTR FGA Depth",
+        "FLTR FGB Rise",
+        "FLTR FGB Fall",
+        "FLTR FGB Slope",
+        "FLTR FGB Depth",
+        "GRAIN Time",
+        "GRAIN Size",
+        "GRAIN Shape",
+        "GRAIN Pitch",
+        "GRAIN Time Rnd",
+        "GRAIN Size Rnd",
+        "GRAIN Shape Rnd",
+        "GRAIN Pitch Rnd",
+        "GRAIN Density",
+        "GRAIN Feedback",
+        "FG1 Rise",
+        "FG1 Fall",
+        "FG1 Slope",
+        "FG1 Clock",
+        "FG2 Rise",
+        "FG2 Fall",
+        "FG2 Slope",
+        "FG2 Clock",
+        "FG3 Rise",
+        "FG3 Fall",
+        "FG3 Slope",
+        "FG3 Clock",
+        "FG4 Rise",
+        "FG4 Fall",
+        "FG4 Slope",
+        "FG4 Clock",
+        "TURING Rate",
+        "TURING t Bias",
+        "TURING Jitter",
+        "TURING Gate",
+        "TURING Spread",
+        "TURING X Bias",
+        "TURING Steps",
+        "TURING Range",
+        "TURING Deja Vu",
+        "TURING Length"
+      ],
+      "default": "MOSC Harmonics"
+    },
+    {
+      "key": "route2_dest",
+      "name": "Route 2 Dest",
+      "options": [
+        "Off",
+        "MOSC Pitch",
+        "MOSC Model",
+        "MOSC Harmonics",
+        "MOSC Timbre",
+        "MOSC Morph",
+        "MOSC Twist",
+        "MOSC Grain D/W",
+        "MOSC Reverb",
+        "SET LPG Decay",
+        "SET LPG Colour",
+        "SET Aux Mix",
+        "SET Level",
+        "SET Env>Pitch",
+        "SET Env>Timbre",
+        "SET Env>Morph",
+        "SET Fine",
+        "FLTR Cutoff",
+        "FLTR Resonance",
+        "FLTR Drive",
+        "FLTR Mix",
+        "FLTR FGA Rise",
+        "FLTR FGA Fall",
+        "FLTR FGA Slope",
+        "FLTR FGA Depth",
+        "FLTR FGB Rise",
+        "FLTR FGB Fall",
+        "FLTR FGB Slope",
+        "FLTR FGB Depth",
+        "GRAIN Time",
+        "GRAIN Size",
+        "GRAIN Shape",
+        "GRAIN Pitch",
+        "GRAIN Time Rnd",
+        "GRAIN Size Rnd",
+        "GRAIN Shape Rnd",
+        "GRAIN Pitch Rnd",
+        "GRAIN Density",
+        "GRAIN Feedback",
+        "FG1 Rise",
+        "FG1 Fall",
+        "FG1 Slope",
+        "FG1 Clock",
+        "FG2 Rise",
+        "FG2 Fall",
+        "FG2 Slope",
+        "FG2 Clock",
+        "FG3 Rise",
+        "FG3 Fall",
+        "FG3 Slope",
+        "FG3 Clock",
+        "FG4 Rise",
+        "FG4 Fall",
+        "FG4 Slope",
+        "FG4 Clock",
+        "TURING Rate",
+        "TURING t Bias",
+        "TURING Jitter",
+        "TURING Gate",
+        "TURING Spread",
+        "TURING X Bias",
+        "TURING Steps",
+        "TURING Range",
+        "TURING Deja Vu",
+        "TURING Length"
+      ],
+      "default": "MOSC Timbre"
+    },
+    {
+      "key": "route3_dest",
+      "name": "Route 3 Dest",
+      "options": [
+        "Off",
+        "MOSC Pitch",
+        "MOSC Model",
+        "MOSC Harmonics",
+        "MOSC Timbre",
+        "MOSC Morph",
+        "MOSC Twist",
+        "MOSC Grain D/W",
+        "MOSC Reverb",
+        "SET LPG Decay",
+        "SET LPG Colour",
+        "SET Aux Mix",
+        "SET Level",
+        "SET Env>Pitch",
+        "SET Env>Timbre",
+        "SET Env>Morph",
+        "SET Fine",
+        "FLTR Cutoff",
+        "FLTR Resonance",
+        "FLTR Drive",
+        "FLTR Mix",
+        "FLTR FGA Rise",
+        "FLTR FGA Fall",
+        "FLTR FGA Slope",
+        "FLTR FGA Depth",
+        "FLTR FGB Rise",
+        "FLTR FGB Fall",
+        "FLTR FGB Slope",
+        "FLTR FGB Depth",
+        "GRAIN Time",
+        "GRAIN Size",
+        "GRAIN Shape",
+        "GRAIN Pitch",
+        "GRAIN Time Rnd",
+        "GRAIN Size Rnd",
+        "GRAIN Shape Rnd",
+        "GRAIN Pitch Rnd",
+        "GRAIN Density",
+        "GRAIN Feedback",
+        "FG1 Rise",
+        "FG1 Fall",
+        "FG1 Slope",
+        "FG1 Clock",
+        "FG2 Rise",
+        "FG2 Fall",
+        "FG2 Slope",
+        "FG2 Clock",
+        "FG3 Rise",
+        "FG3 Fall",
+        "FG3 Slope",
+        "FG3 Clock",
+        "FG4 Rise",
+        "FG4 Fall",
+        "FG4 Slope",
+        "FG4 Clock",
+        "TURING Rate",
+        "TURING t Bias",
+        "TURING Jitter",
+        "TURING Gate",
+        "TURING Spread",
+        "TURING X Bias",
+        "TURING Steps",
+        "TURING Range",
+        "TURING Deja Vu",
+        "TURING Length"
+      ],
+      "default": "MOSC Morph"
+    },
+    {
+      "key": "route4_dest",
+      "name": "Route 4 Dest",
+      "options": [
+        "Off",
+        "MOSC Pitch",
+        "MOSC Model",
+        "MOSC Harmonics",
+        "MOSC Timbre",
+        "MOSC Morph",
+        "MOSC Twist",
+        "MOSC Grain D/W",
+        "MOSC Reverb",
+        "SET LPG Decay",
+        "SET LPG Colour",
+        "SET Aux Mix",
+        "SET Level",
+        "SET Env>Pitch",
+        "SET Env>Timbre",
+        "SET Env>Morph",
+        "SET Fine",
+        "FLTR Cutoff",
+        "FLTR Resonance",
+        "FLTR Drive",
+        "FLTR Mix",
+        "FLTR FGA Rise",
+        "FLTR FGA Fall",
+        "FLTR FGA Slope",
+        "FLTR FGA Depth",
+        "FLTR FGB Rise",
+        "FLTR FGB Fall",
+        "FLTR FGB Slope",
+        "FLTR FGB Depth",
+        "GRAIN Time",
+        "GRAIN Size",
+        "GRAIN Shape",
+        "GRAIN Pitch",
+        "GRAIN Time Rnd",
+        "GRAIN Size Rnd",
+        "GRAIN Shape Rnd",
+        "GRAIN Pitch Rnd",
+        "GRAIN Density",
+        "GRAIN Feedback",
+        "FG1 Rise",
+        "FG1 Fall",
+        "FG1 Slope",
+        "FG1 Clock",
+        "FG2 Rise",
+        "FG2 Fall",
+        "FG2 Slope",
+        "FG2 Clock",
+        "FG3 Rise",
+        "FG3 Fall",
+        "FG3 Slope",
+        "FG3 Clock",
+        "FG4 Rise",
+        "FG4 Fall",
+        "FG4 Slope",
+        "FG4 Clock",
+        "TURING Rate",
+        "TURING t Bias",
+        "TURING Jitter",
+        "TURING Gate",
+        "TURING Spread",
+        "TURING X Bias",
+        "TURING Steps",
+        "TURING Range",
+        "TURING Deja Vu",
+        "TURING Length"
+      ],
+      "default": "MOSC Twist"
+    },
+    {
+      "key": "slot1_engine",
+      "name": "View Slot1 Engine",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "slot2_engine",
+      "name": "View Slot2 Engine",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "slot3_engine",
+      "name": "View Slot3 Engine",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "slot4_engine",
+      "name": "View Slot4 Engine",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "slot5_engine",
+      "name": "View Slot5 Engine",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "slot6_engine",
+      "name": "View Slot6 Engine",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "slot7_engine",
+      "name": "View Slot7 Engine",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "slot8_engine",
+      "name": "View Slot8 Engine",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "slot9_engine",
+      "name": "View Slot9 Engine",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "slot10_engine",
+      "name": "View Slot10 Engine",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "slot11_engine",
+      "name": "View Slot11 Engine",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "slot12_engine",
+      "name": "View Slot12 Engine",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "slot13_engine",
+      "name": "View Slot13 Engine",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "slot14_engine",
+      "name": "View Slot14 Engine",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "slot15_engine",
+      "name": "View Slot15 Engine",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "slot16_engine",
+      "name": "View Slot16 Engine",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "slot17_engine",
+      "name": "View Slot17 Engine",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "slot18_engine",
+      "name": "View Slot18 Engine",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "slot19_engine",
+      "name": "View Slot19 Engine",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "slot20_engine",
+      "name": "View Slot20 Engine",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "slot21_engine",
+      "name": "View Slot21 Engine",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "slot22_engine",
+      "name": "View Slot22 Engine",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "slot23_engine",
+      "name": "View Slot23 Engine",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "slot24_engine",
+      "name": "View Slot24 Engine",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "slot25_engine",
+      "name": "View Slot25 Engine",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "slot26_engine",
+      "name": "View Slot26 Engine",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "slot27_engine",
+      "name": "View Slot27 Engine",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "slot28_engine",
+      "name": "View Slot28 Engine",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "slot29_engine",
+      "name": "View Slot29 Engine",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "slot30_engine",
+      "name": "View Slot30 Engine",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "slot31_engine",
+      "name": "View Slot31 Engine",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "slot32_engine",
+      "name": "View Slot32 Engine",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "pal_slots",
+      "name": "View Pal Slots",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "pal_tables",
+      "name": "View Pal Tables",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "pal_source",
+      "name": "View Pal Source",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "pal_pick",
+      "name": "Unused (Pick)",
+      "min": 0,
+      "max": 8,
+      "default": 0,
+      "unit": "",
+      "display": "int"
+    },
+    {
+      "key": "pal_cmd",
+      "name": "Unused (Reload)",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": "",
+      "display": "int"
+    },
+    {
+      "key": "pal_playing",
+      "name": "View Pal Playing",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "pal_count",
+      "name": "View Pal Count",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "pal_state",
+      "name": "View Pal State",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "pal_name",
+      "name": "View Pal Name",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "pal_where",
+      "name": "View Pal Where",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "pal_row1",
+      "name": "View Pal Row1",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "pal_row2",
+      "name": "View Pal Row2",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "pal_row3",
+      "name": "View Pal Row3",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "pal_row4",
+      "name": "View Pal Row4",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "pal_row5",
+      "name": "View Pal Row5",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "pal_row6",
+      "name": "View Pal Row6",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "pal_row7",
+      "name": "View Pal Row7",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "pal_row8",
+      "name": "View Pal Row8",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "pal_det1",
+      "name": "View Pal Det1",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "pal_det2",
+      "name": "View Pal Det2",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "pal_det3",
+      "name": "View Pal Det3",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "pal_det4",
+      "name": "View Pal Det4",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "pal_det5",
+      "name": "View Pal Det5",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "pal_det6",
+      "name": "View Pal Det6",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "pal_det7",
+      "name": "View Pal Det7",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "pal_det8",
+      "name": "View Pal Det8",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_l2_1",
+      "name": "View Mrb L2 1",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_l2_2",
+      "name": "View Mrb L2 2",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_l2_3",
+      "name": "View Mrb L2 3",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_l2_4",
+      "name": "View Mrb L2 4",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_l2_5",
+      "name": "View Mrb L2 5",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_l2_6",
+      "name": "View Mrb L2 6",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_l2_7",
+      "name": "View Mrb L2 7",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_l2_8",
+      "name": "View Mrb L2 8",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_l2_9",
+      "name": "View Mrb L2 9",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_l2_10",
+      "name": "View Mrb L2 10",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_l2_11",
+      "name": "View Mrb L2 11",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_l2_12",
+      "name": "View Mrb L2 12",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_l2_13",
+      "name": "View Mrb L2 13",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_l2_14",
+      "name": "View Mrb L2 14",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_l2_15",
+      "name": "View Mrb L2 15",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_l2_16",
+      "name": "View Mrb L2 16",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_l3_1",
+      "name": "View Mrb L3 1",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_l3_2",
+      "name": "View Mrb L3 2",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_l3_3",
+      "name": "View Mrb L3 3",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_l3_4",
+      "name": "View Mrb L3 4",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_l3_5",
+      "name": "View Mrb L3 5",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_l3_6",
+      "name": "View Mrb L3 6",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_l3_7",
+      "name": "View Mrb L3 7",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_l3_8",
+      "name": "View Mrb L3 8",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_l3_9",
+      "name": "View Mrb L3 9",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_l3_10",
+      "name": "View Mrb L3 10",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_l3_11",
+      "name": "View Mrb L3 11",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_l3_12",
+      "name": "View Mrb L3 12",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_l3_13",
+      "name": "View Mrb L3 13",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_l3_14",
+      "name": "View Mrb L3 14",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_l3_15",
+      "name": "View Mrb L3 15",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_l3_16",
+      "name": "View Mrb L3 16",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_x1",
+      "name": "View Mrb X1",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_x2",
+      "name": "View Mrb X2",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mrb_x3",
+      "name": "View Mrb X3",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    }
+  ]
+}

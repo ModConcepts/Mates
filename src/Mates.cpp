@@ -1,0 +1,614 @@
+// Mates.cpp - the MPC plugin: Akai's MPC Plugin SDK around the shared core.
+//
+// Mutable Instruments Plaits' macro oscillator playing a Plaits Palette build, from pads and
+// MIDI notes (MOSC), in Tings' frame: four Maths-style function generators routed by ROUTE
+// to any knob, FLTR, GRAIN, Beads' reverb and TURING.
+//
+// The DSP is in mates_core.h; the Palette build is read by src/palette/palette_config.cc. This file declares the parameters from the generated table
+// (param_data.h, written by ../gen_params.py), feeds them to the core, passes on notes and
+// the host clock, and writes the display-only parameters that the skin draws with
+// (design/build_skin.py).
+//
+// Identity is permanent: the uid, the parameter ids (the keys in param_data.h) and the
+// parameter order are what saved projects refer to. Append new parameters at the end of
+// the table in gen_params.py, never reorder.
+
+// stmlib: use the portable Clip16 and Sqrt. The other path is ARM32 assembly.
+#define TEST 1
+
+#include "mpc_plugin.h"
+
+#include <cctype>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <ctime>
+
+// The SDK build compiles the .cpp files directly in src/ and nothing else, so the vendored
+// Mutable Instruments sources are compiled here, as part of this file. Their warnings are
+// not ours.
+#if defined(__GNUC__) || defined(__clang__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wunused-parameter"
+#pragma GCC diagnostic ignored "-Wunused-local-typedefs"
+#pragma GCC diagnostic ignored "-Wunused-variable"
+#pragma GCC diagnostic ignored "-Wunused-function"
+#pragma GCC diagnostic ignored "-Wsign-compare"
+#endif
+#include "mates_core.h"
+#include "palette/palette_library.h"
+
+#include <dlfcn.h>
+// (Plaits', the Palette code's and Braids' tables are compiled in their own .cpp files.)
+#include "stmlib/dsp/units.cc"
+#include "stmlib/utils/random.cc"
+#include "marbles/random/t_generator.cc"
+#include "marbles/random/x_y_generator.cc"
+#include "marbles/random/output_channel.cc"
+#include "marbles/random/quantizer.cc"
+#include "marbles/random/lag_processor.cc"
+#include "marbles/random/discrete_distribution_quantizer.cc"
+#include "marbles/ramp/ramp_extractor.cc"
+#include "marbles/resources.cc"
+#include "beads/dsp/trigger_generator.cc"
+#include "beads/dsp/delay_controller.cc"
+#include "beads/dsp/delay_clock.cc"
+#include "beads/dsp/mu_law.cc"
+#include "beads/resources.cc"
+#if defined(__GNUC__) || defined(__clang__)
+#pragma GCC diagnostic pop
+#endif
+
+class Mates : public mpc::Plugin
+{
+public:
+    static mpc::PluginInfo makeInfo()
+    {
+        mpc::PluginInfo i;
+        i.name = "Mates";
+        i.vendor = "ModConcepts";
+        i.uniqueId = MPC_FOURCC('M', 't', 's', 'M');   // == "uid" in plugin.json
+        i.version = 2000;
+        i.isInstrument = true;
+        i.numInputs = 0;
+        i.numOutputs = 2;
+        i.tailSamples = 0;    // unknown: the delay and reverb ring on
+        return i;
+    }
+
+    Mates() : mpc::Plugin(makeInfo())
+    {
+        using namespace mpc;
+        for (int i = 0; i < P_COUNT; ++i)
+        {
+            const tings_pdef_t& d = PDEF[i];
+            if (d.law == LAW_OPT)
+            {
+                std::vector<std::string> options;
+                for (int k = 0; k < POPT_MAX && POPT[i][k] != nullptr; ++k) options.push_back(POPT[i][k]);
+                addParam(choiceParam(d.key, PNAME[i], options, (int)d.def));
+            }
+            else if (d.law == LAW_INT)
+                addParam(intParam(d.key, PNAME[i], (int)d.min, (int)d.max, (int)d.def, i == P_COARSE ? "st" : ""));
+            else
+            {
+                // Rates, times, slopes and depths are stored as the knob position;
+                // formatValue() names them. Display values are written by the plugin.
+                Param p = floatParam(d.key, PNAME[i], d.min, d.max, d.def);
+                if (tings::is_display_param(i)) p.automatable = false;
+                addParam(p);
+            }
+        }
+        if (numParams() != P_COUNT) mpc::log("Mates: parameter count mismatch");
+
+        for (int k = 0; k < PRESET_COUNT; ++k)
+            addProgram(PRESET_NAME[k], std::vector<float>(PRESET_VALUE[k], PRESET_VALUE[k] + P_COUNT));
+
+        // The voices and the reverb memory, on the heap. They start on the Palette build
+        // Mates was made with; the library looks for others on the MPC's drives on its own
+        // thread and hands one over when it is wanted (see process()).
+        core_ = tings::create();
+        lib_.Start(pluginFolder());
+        // The pictures start in step with the defaults, so a fresh instance and a
+        // reloaded one save the same state.
+        if (core_ != nullptr) writeDisplays(true, false);
+    }
+
+    ~Mates() override { tings::destroy(core_); }
+
+    // Called on resume and after a project, preset or program load: silence, no held
+    // notes, modulators at rest, every value at its loaded setting.
+    void reset() override
+    {
+        if (core_ == nullptr) return;
+        migrateRouting();
+        for (int i = 0; i < P_COUNT; ++i)
+            if (!tings::is_display_param(i)) tings::store_param(core_, i, get(i));
+        tings::reset(core_);
+        polySeen_ = getInt(P_POLY);
+        polyWait_ = kPolyWait;
+        for (int s = 0; s < 4; ++s) eorHold_[s] = eocHold_[s] = 0;
+        dispWait_ = 0;
+        writeDisplays(true, false);
+    }
+
+    // The Builds panel's buttons. Called from any thread: only pass the request on.
+    void parameterChanged(int index, float v) override
+    {
+        if (index != P_S5_DEST) return;   // the Builds panel: 1-8 a row, 9 Reload
+        const int k = (int)std::lround(v);
+        if (k >= 1 && k <= 8) lib_.RequestLoad(k - 1);
+        else if (k == 9) lib_.RequestScan();
+    }
+
+    // The project remembers its build by name and file, and asks for it again when it loads.
+    void saveExtraState(std::vector<uint8_t>& out) override
+    {
+        if (core_ == nullptr) return;
+        const palette::Config* c = core_->cfg;
+        std::string file = c->from_file ? std::string(c->path) : std::string();
+        const size_t slash = file.rfind('/');
+        if (slash != std::string::npos) file = file.substr(slash + 1);
+        // "TX1": saved with the Turing X page, so FG5's old keys hold Turing X slots (see loadExtraState)
+        const std::string blob = std::string("MPAL1") + '\0' + c->name + '\0' + file + '\0' + "TX1" + '\0';
+        out.insert(out.end(), blob.begin(), blob.end());
+    }
+
+    void loadExtraState(const uint8_t* data, size_t size) override
+    {
+        // A project saved before the Turing X page holds FG5's old values in the keys that now carry ROUTE's
+        // Turing X slots: start those slots from their defaults instead.
+        bool tx = false;
+        for (size_t i = 0; i + 4 <= size; ++i)
+            if (std::memcmp(data + i, "TX1", 4) == 0) { tx = true; break; }
+        if (!tx)
+            for (int k = 0; k < 4; ++k)
+                for (int i : {tings::XSLOT_SRC[k], tings::XSLOT_DEST[k], tings::XSLOT_DEPTH[k]})
+                {
+                    set(i, PDEF[i].def);
+                    notifyHostParameterChanged(i);
+                }
+        if (size < 6 || std::memcmp(data, "MPAL1", 6) != 0) return;
+        const char* p = reinterpret_cast<const char*>(data) + 6;
+        const char* end = reinterpret_cast<const char*>(data) + size;
+        const char* z = static_cast<const char*>(std::memchr(p, 0, (size_t)(end - p)));
+        if (z == nullptr) return;
+        const std::string name(p, z);
+        const char* f = z + 1;
+        const char* z2 = f < end ? static_cast<const char*>(std::memchr(f, 0, (size_t)(end - f))) : nullptr;
+        const std::string file = z2 != nullptr ? std::string(f, z2) : std::string();
+        lib_.RequestFind(name, file);
+    }
+
+    bool formatValue(int index, float v, std::string& out) override
+    {
+        if (formatPalette(index, out)) return true;
+        char buf[32];
+        if (index == P_COARSE)
+        {
+            const int n = (int)std::lround(v);
+            std::snprintf(buf, sizeof(buf), n > 0 ? "+%d st" : "%d st", n);
+            out = buf;
+            return true;
+        }
+        if (index == P_MODEL)
+        {
+            formatSlot((int)std::lround(v), out);
+            return true;
+        }
+        if (index == P_CHORD_TABLE)
+        {
+            const palette::Config& pc = core_ != nullptr ? *core_->cfg : palette::builtin();
+            const int k = (int)std::lround(v);
+            if (k >= 0 && k < pc.n_tables) out = pc.table[k].name;
+            else out = pc.n_tables ? pc.table[pc.n_tables - 1].name : "Original";
+            return true;
+        }
+        if (index == P_MRB_RATE)
+        {
+            formatRate(v, out);
+            return true;
+        }
+        const int partner = tings::display_partner(index);
+        if (!tings::format_display(index, v, partner >= 0 ? get(partner) : 0.0f, buf, (int)sizeof(buf))) return false;
+        out = buf;
+        return true;
+    }
+
+    void process(mpc::ProcessContext& ctx) override
+    {
+        const int frames = ctx.numFrames;
+        if (core_ != nullptr)
+        {
+            // The Builds panel: its buttons are commands, cleared once seen; a build the
+            // library has ready goes to the core, which fades over to it.
+            if (getInt(P_S5_DEST) != 0) { set(P_S5_DEST, 0.0f); notifyHostParameterChanged(P_S5_DEST); }
+            int row = -1;
+            if (const palette::Config* c = lib_.TakeReady(&row))
+            {
+                tings::offer_config(core_, c);
+                pendingRow_ = row;
+                if (c == core_->cfg) lib_.SetPlaying(c, row);
+            }
+        }
+        float* outL = ctx.outputs[0];
+        float* outR = ctx.numOutputs > 1 ? ctx.outputs[1] : ctx.outputs[0];
+        if (core_ == nullptr || outL == nullptr || outR == nullptr) return;
+        // The exciter input. Usually the same memory as the outputs; the core reads each
+        // frame before it writes it. An instrument may also be run with no input at all.
+        const float* inL = (ctx.inputs != nullptr && ctx.numInputs > 0) ? ctx.inputs[0] : nullptr;
+        const float* inR = (ctx.inputs != nullptr && ctx.numInputs > 1) ? ctx.inputs[1] : nullptr;
+
+        pushParams(frames);
+
+        // Song position and tempo for the synced generators, when the host gives both.
+        const mpc::Transport& tr = ctx.transport;
+        if (tr.valid && tr.ppqValid && tr.tempoValid && tr.bpm > 0.0) tings::set_clock(core_, tr.ppqPos, tr.bpm);
+        else tings::set_clock(core_, -1.0, 0.0);
+
+        // Render up to each MIDI event, then apply it, so notes land on their own sample.
+        int pos = 0, k = 0;
+        while (pos < frames)
+        {
+            while (k < ctx.numMidiEvents && ctx.midi[k].sampleOffset <= pos) sendMidiToCore(ctx.midi[k++]);
+            const int end = (k < ctx.numMidiEvents && ctx.midi[k].sampleOffset < frames) ? ctx.midi[k].sampleOffset : frames;
+            tings::process(core_, inL != nullptr ? inL + pos : nullptr, inR != nullptr ? inR + pos : nullptr,
+                           outL + pos, outR + pos, end - pos);
+            pos = end;
+        }
+        while (k < ctx.numMidiEvents) sendMidiToCore(ctx.midi[k++]);
+
+        // EOR / EOC lights: latch every event so a short cycle still shows on screen.
+        for (int s = 0; s < 4; ++s)
+        {
+            tings::Mod& m = core_->mod[s];
+            if (m.eor) { eorHold_[s] = kLedHold; m.eor = 0; }
+            else if (eorHold_[s] > 0) eorHold_[s] -= frames;
+            if (m.eoc) { eocHold_[s] = kLedHold; m.eoc = 0; }
+            else if (eocHold_[s] > 0) eocHold_[s] -= frames;
+        }
+        if (core_->cfg_swaps != swapsSeen_)
+        {
+            swapsSeen_ = core_->cfg_swaps;
+            lib_.SetPlaying(core_->cfg, pendingRow_);
+            dispWait_ = 0;
+        }
+        if ((dispWait_ -= frames) <= 0)
+        {
+            dispWait_ = kDisplayEvery;
+            writeDisplays(false, getInt(P_LIVE_VIEW) > 0);
+        }
+    }
+
+private:
+    // 20 ms. On every prepare the MPC sets parameter 0 to one end of its range and straight
+    // back. Parameter 0 is Polyphony, and changing it re-voices the resonator, so a new
+    // value is only passed on once it has stayed put this long.
+    static const int kPolyWait = 882;
+    // The skin's display values are refreshed at most every 100 ms (10 per second), and
+    // only the ones that changed are sent, so the MPC's screen is never flooded.
+    static const int kDisplayEvery = 4410;
+    // An EOR / EOC light stays on 150 ms after its event.
+    static const int kLedHold = 6615;
+
+    void sendMidiToCore(const mpc::MidiEvent& e) { tings::midi(core_, e.data, e.size); }
+
+    void pushParams(int frames)
+    {
+        const int poly = getInt(P_POLY);
+        if (poly == polySeen_) polyWait_ = kPolyWait;
+        else if ((polyWait_ -= frames) <= 0) { polySeen_ = poly; polyWait_ = kPolyWait; }
+        tings::store_param(core_, P_POLY, (float)polySeen_);
+        for (int i = 0; i < P_COUNT; ++i)
+            if (i != P_POLY && !tings::is_display_param(i)) tings::store_param(core_, i, get(i));
+    }
+
+    void setDisplay(int index, float v, bool force)
+    {
+        if (!force && std::fabs(get(index) - v) < 1e-6f) return;
+        set(index, v);
+        notifyHostParameterChanged(index);
+    }
+
+    // The knob-driven pictures always follow; the moving ones only with Live View on.
+    void writeDisplays(bool force, bool live)
+    {
+        setDisplay(P_MOSC_WAVE, tings::display_mosc_wave(core_), force);
+        setDisplay(P_MOSC_ENGINE, tings::display_mosc_engine(core_), force);
+        setDisplay(P_MOSC_LPG, tings::display_mosc_lpg(core_), force);
+        writePaletteDisplays(force);
+        for (int s = 0; s < 4; ++s)
+        {
+            setDisplay(P_FG1_SHAPE + s, tings::display_fg_shape(core_, s), force);
+            setDisplay(P_FG1_PHASE + s, live ? tings::display_fg_phase(core_, s) : 0.0f, force);
+            const int leds = live ? ((eorHold_[s] > 0 ? 1 : 0) | (eocHold_[s] > 0 ? 2 : 0)) : 0;
+            setDisplay(P_FG1_LEDS + s, leds / 3.0f, force);
+        }
+        for (int d = 0; d < tings::NDEST; ++d)
+        {
+            setDisplay(tings::range_param(d), tings::display_range(core_, d), force);
+            setDisplay(tings::out_param(d), live ? tings::display_out(core_, d) : 0.0f, force);
+        }
+        writeMrblesDisplays(force, live);
+        setDisplay(P_RPL_VIEW, tings::display_rpl_view(core_), force);
+        setDisplay(P_RPL_SWEEP, tings::display_rpl_sweep(core_), force);
+        setDisplay(P_RPA_SHAPE, tings::display_shape(core_, P_RPA_ATTACK, P_RPA_DECAY, P_RPA_SLOPE), force);
+        setDisplay(P_RPB_SHAPE, tings::display_shape(core_, P_RPB_ATTACK, P_RPB_DECAY, P_RPB_SLOPE), force);
+        setDisplay(P_GRN_CLOUD, tings::display_grn_cloud(core_), force);
+        setDisplay(P_GRN_STRIP, tings::display_grn_strip(core_), force);
+    }
+
+    // MRBLES: a ring of 16 step columns (empty, a held pitch, or a struck pitch on one of
+    // 25 rows), the current step, the deja vu loop behind it, and the pitch distribution.
+    // Layouts shared with design/build_skin.py (MRB_*).
+    void writeMrblesDisplays(bool force, bool live)
+    {
+        const bool on = getInt(P_MRB_ON) > 0;
+        const int range = getInt(P_MRB_RANGE);
+        const float vmin = range == 2 ? -5.0f : 0.0f;
+        const float vmax = range == 0 ? 2.0f : 5.0f;
+        for (int k = 0; k < 16; ++k)
+        {
+            int frame = 0;
+            if (on && core_->mrb_hit[k])
+            {
+                int row = (int)std::lround((core_->mrb_pitch[k] - vmin) / (vmax - vmin) * 24.0f);
+                row = row < 0 ? 0 : row > 24 ? 24 : row;
+                frame = (core_->mrb_hit[k] == 1 ? 26 : 1) + row;
+            }
+            setDisplay(P_MRB_COL1 + k, frame / 50.0f, force);
+        }
+        const int pos = core_->mrb_pos;
+        setDisplay(P_MRB_HEAD, on && pos >= 0 ? (1 + pos) / 16.0f : 0.0f, force);
+        const bool looping = (getInt(P_MRB_DV_T) > 0 || getInt(P_MRB_DV_X) > 0) && get(P_MRB_DEJAVU) > 0.02f;
+        const int len = core_->mrb->length();
+        setDisplay(P_MRB_LOOP, on && looping && pos >= 0 ? (1 + pos * 16 + (len - 1)) / 256.0f : 0.0f, force);
+        // t2/X2 and t3/X3: a column per step for each (frame 0 empty, 1..25 a struck pitch)
+        for (int l = 0; l < 2; ++l)
+            for (int k = 0; k < 16; ++k)
+            {
+                int frame = 0;
+                if (on && core_->mrb_lhit[l][k])
+                {
+                    int row = (int)std::lround((core_->mrb_lpitch[l][k] - vmin) / (vmax - vmin) * 24.0f);
+                    frame = 1 + (row < 0 ? 0 : row > 24 ? 24 : row);
+                }
+                setDisplay((l ? P_MRB_L3_1 : P_MRB_L2_1) + k, frame / 25.0f, force);
+            }
+        for (int l = 0; l < 3; ++l)
+            setDisplay(P_MRB_X1 + l, on && live ? (core_->mrb_x[l] + 1.0f) * 0.5f : 0.0f, force);   // ROUTE's meters, with Live View
+        const int si = (int)std::lround(get(P_MRB_SPREAD) * 7.0f), bi = (int)std::lround(get(P_MRB_XBIAS) * 7.0f);
+        setDisplay(P_MRB_DIST, (si * 8 + bi) / 63.0f, force);
+    }
+
+    // ---- the Palette build and the Builds panel
+    // What the screen shows of the build and the list. The pictures follow values; the words
+    // are this plugin's text for them (formatPalette), so when only the words change, the
+    // value flips between two equal-looking frames to make the MPC ask for them again.
+    void writePaletteDisplays(bool force)
+    {
+        const palette::Config& pc = *core_->cfg;
+        const int gen = lib_.Generation() + core_->cfg_swaps;
+        if (gen != palGen_) { palGen_ = gen; palFlip_ ^= 1; force = true; }
+        const float flip = (float)palFlip_;
+        for (int k = 0; k < palette::MAX_SLOTS; ++k)
+            setDisplay(P_SLOT1_ENGINE + k, tings::display_slot_engine(core_, k), force);
+        setDisplay(P_PAL_SLOTS, (pc.n_slots / 8) / 4.0f, force);
+        setDisplay(P_PAL_TABLES, pc.n_tables / 16.0f + flip * 0.001f, force);
+        setDisplay(P_PAL_SOURCE, (pc.unknown ? 0.5f : 0.0f) + flip * 0.25f, force);
+        const int playing = lib_.PlayingRow();
+        setDisplay(P_PAL_PLAYING, (playing >= 0 && playing < palette::MAX_LISTED ? playing : 8) / 8.0f, force);
+        setDisplay(P_PAL_COUNT, lib_.Count() / 8.0f + flip * 0.001f, force);
+        const int state = core_->cfg_next != nullptr ? 1 : (lib_.HasMissing() ? 2 : 0);
+        setDisplay(P_PAL_STATE, state / 2.0f, force);
+        setDisplay(P_PAL_NAME, flip, force);
+        setDisplay(P_PAL_WHERE, flip, force);
+        for (int r = 0; r < palette::MAX_LISTED; ++r)
+        {
+            const int st = lib_.RowStatus(r);   // 0 none, 1 all engines, 2 some silent
+            setDisplay(P_PAL_ROW1 + r, st == 0 ? 0.0f : ((st == 1 ? 1 : 3) + palFlip_) / 4.0f, force);
+            setDisplay(P_PAL_DET1 + r, flip, force);
+        }
+    }
+
+    static std::string upper(std::string t)
+    {
+        for (char& ch : t) ch = (char)std::toupper((unsigned char)ch);
+        return t;
+    }
+
+    static std::string fileOf(const std::string& path)
+    {
+        const size_t slash = path.rfind('/');
+        return slash == std::string::npos ? path : path.substr(slash + 1);
+    }
+
+    // The words of the Palette Build box and the Builds panel (the MPC's screen thread).
+    bool formatPalette(int index, std::string& out)
+    {
+        if (core_ == nullptr) return false;
+        const palette::Config& pc = *core_->cfg;
+        char buf[160];
+        if (index == P_PAL_NAME) { out = pc.name[0] ? pc.name : "Untitled build"; return true; }
+        if (index == P_PAL_WHERE)
+        {
+            const std::string missing = lib_.Missing();
+            if (!missing.empty())
+                out = "THIS PROJECT'S BUILD \"" + missing + "\" IS NOT ON THE MPC'S DRIVES";
+            else
+            {
+                const palette::BuildEntry e = lib_.EntryFor(&pc);
+                out = e.path.empty() ? e.where : e.where + "  \xC2\xB7  PLAITS PALETTE / " + e.file;
+            }
+            return true;
+        }
+        if (index == P_PAL_SLOTS) { std::snprintf(buf, sizeof buf, "%d", pc.n_slots); out = buf; return true; }
+        if (index == P_PAL_TABLES) { std::snprintf(buf, sizeof buf, "%d", pc.n_tables); out = buf; return true; }
+        if (index == P_PAL_SOURCE)
+        {
+            if (pc.unknown) std::snprintf(buf, sizeof buf, "%d SLOT%s SILENT", pc.unknown, pc.unknown == 1 ? "" : "S");
+            else std::snprintf(buf, sizeof buf, "ALL ENGINES IN MATES");
+            out = buf;
+            return true;
+        }
+        if (index == P_PAL_COUNT)
+        {
+            const int n = lib_.Count();
+            std::snprintf(buf, sizeof buf, "%d FOUND", n);
+            out = buf;
+            return true;
+        }
+        if (index >= P_PAL_ROW1 && index <= P_PAL_ROW8)
+        {
+            const std::vector<palette::BuildEntry> list = lib_.List();
+            const size_t r = (size_t)(index - P_PAL_ROW1);
+            if (r >= list.size()) { out.clear(); return true; }
+            out = list[r].name;
+            // Two builds by one name (a copy, or a build saved under a new file name): say which.
+            for (size_t j = 0; j < list.size(); ++j)
+                if (j != r && list[j].name == list[r].name)
+                {
+                    std::string f = list[r].file;
+                    const std::string ext = ".plaits-palette.json";
+                    if (f.size() > ext.size()) f = f.substr(0, f.size() - ext.size());
+                    out += list[r].path.empty() ? "  (built in)" : "  (" + f + ")";
+                    break;
+                }
+            return true;
+        }
+        if (index >= P_PAL_DET1 && index <= P_PAL_DET8)
+        {
+            const std::vector<palette::BuildEntry> list = lib_.List();
+            const size_t r = (size_t)(index - P_PAL_DET1);
+            if (r >= list.size()) { out.clear(); return true; }
+            const palette::BuildEntry& e = list[r];
+            std::string when;
+            if (e.mtime > 0)
+            {
+                time_t t = (time_t)e.mtime;
+                struct tm tmv;
+                localtime_r(&t, &tmv);
+                char d[32];
+                std::strftime(d, sizeof d, "%d %b %H:%M", &tmv);
+                when = "  \xC2\xB7  SAVED " + upper(d);
+            }
+            std::string engines;
+            if (e.unknown) { std::snprintf(buf, sizeof buf, "  \xC2\xB7  %d SILENT", e.unknown); engines = buf; }
+            std::snprintf(buf, sizeof buf, "%s  \xC2\xB7  %d SLOTS  \xC2\xB7  %d TABLE%s", e.where.c_str(), e.n_slots,
+                          e.n_tables, e.n_tables == 1 ? "" : "S");
+            out = std::string(buf) + engines + when;
+            return true;
+        }
+        return false;
+    }
+
+    // Mates' own folder on the MPC ("<drive>/VST2 Plugins/ModConcepts - VST - Mates"),
+    // from where this library was loaded: .../VST/mates-arm64.so.
+    static std::string pluginFolder()
+    {
+        Dl_info info;
+        if (!dladdr(reinterpret_cast<void*>(&Mates::pluginFolder), &info) || info.dli_fname == nullptr)
+            return std::string();
+        std::string so = info.dli_fname;
+        size_t slash = so.rfind('/');
+        if (slash == std::string::npos) return std::string();
+        std::string dir = so.substr(0, slash);
+        slash = dir.rfind('/');
+        return slash == std::string::npos ? std::string() : dir.substr(0, slash);
+    }
+
+    // A slot by its bank and place, as the module shows them (G1-G8, R1-R8, A1-A8, B1-B8),
+    // and the engine the build put there.
+    void formatSlot(int slot, std::string& out)
+    {
+        const palette::Config& pc = core_ != nullptr ? *core_->cfg : palette::builtin();
+        static const char kBank[4] = {'G', 'R', 'A', 'B'};
+        char buf[64];
+        if (slot < 0) slot = 0;
+        if (slot >= palette::RINGS_SLOT)
+        {
+            // Mates' Rings bank: M1-M6
+            const int k = std::min(slot - palette::RINGS_SLOT, palette::RINGS_COUNT - 1);
+            std::snprintf(buf, sizeof(buf), "M%d %s", k + 1, palette::ENGINE_INFO[palette::E_RINGS_MODAL + k].name);
+            out = buf;
+            return;
+        }
+        if (pc.n_slots > 0 && slot >= pc.n_slots) slot = pc.n_slots - 1;
+        const int id = pc.n_slots ? pc.slot[slot] : 0;
+        const char* name = id ? palette::ENGINE_INFO[id].name : (pc.n_slots ? pc.slot_id[slot] : "Empty");
+        if (id >= palette::E_SIX_OP_1 && id <= palette::E_SIX_OP_3 && pc.has_fm_bank[slot] && pc.fm_bank_name[slot][0])
+            std::snprintf(buf, sizeof(buf), "%c%d 6-Op FM %s", kBank[(slot / 8) & 3], slot % 8 + 1, pc.fm_bank_name[slot]);
+        else
+            std::snprintf(buf, sizeof(buf), "%c%d %s", kBank[(slot / 8) & 3], slot % 8 + 1, name);
+        out = buf;
+    }
+
+    // The rate knob: with the MPC clock, Marbles' divider of the eighth-note clock; free,
+    // the speed of Marbles' own clock.
+    void formatRate(float v, std::string& out)
+    {
+        static const int kP[9] = {1, 1, 1, 2, 1, 3, 2, 3, 4}, kQ[9] = {4, 3, 2, 3, 1, 2, 1, 1, 1};
+        char buf[32];
+        const int range = getInt(P_MRB_TRANGE);
+        const float semis = v * 120.0f - 60.0f;
+        if (getInt(P_MRB_CLOCK) == 0)
+        {
+            float x = 1.05f * semis / 96.0f + 0.5f;
+            x = x < 0.0f ? 0.0f : x > 1.0f ? 1.0f : x;
+            const int i = (int)std::lround(x * 8.0f);
+            int p = kP[i], q = kQ[i];
+            if (range == 0) q *= 4;
+            if (range == 2) p *= 4;
+            for (int g = 4; g > 1; --g) while (p % g == 0 && q % g == 0) { p /= g; q /= g; }
+            if (q == 1) std::snprintf(buf, sizeof(buf), "x%d (1/8)", p);
+            else if (p == 1) std::snprintf(buf, sizeof(buf), "/%d (1/8)", q);
+            else std::snprintf(buf, sizeof(buf), "%d/%d (1/8)", p, q);
+        }
+        else
+        {
+            const float base = range == 2 ? 8.0f : range == 0 ? 0.5f : 2.0f;
+            const float hz = base * std::pow(2.0f, semis / 12.0f);
+            if (hz < 1.0f) std::snprintf(buf, sizeof(buf), "%.0f BPM", hz * 60.0f);
+            else std::snprintf(buf, sizeof(buf), "%.1f Hz", hz);
+        }
+        out = buf;
+    }
+
+    // Projects saved before the routing matrix gave each generator one destination and
+    // one depth, with the mix chosen per generator. Load those into the matrix once,
+    // then clear the old depth so the old routing is not applied a second time.
+    void migrateRouting()
+    {
+        for (int s = 0; s < 4; ++s)
+            for (int d = 0; d < 5; ++d)
+                if (std::fabs(get(tings::route_param(s, d))) > 1e-4f) return;
+        for (int s = 0; s < 4; ++s)
+        {
+            const int depthIndex = P_S1_DEPTH + s * 2;
+            const float depth = get(depthIndex);
+            if (std::fabs(depth) < 1e-4f) continue;
+            const int dest = getInt(P_S1_DEST + s * 2);
+            if (dest < 0 || dest > 4) continue;
+            set(tings::route_param(s, dest), depth);
+            set(tings::mix_param(dest), get(P_FREQUENCY_LOGIC + s));
+            set(depthIndex, 0.0f);
+            notifyHostParameterChanged(tings::route_param(s, dest));
+            notifyHostParameterChanged(tings::mix_param(dest));
+            notifyHostParameterChanged(depthIndex);
+        }
+    }
+
+    tings::Core* core_ = nullptr;
+    palette::Library lib_;
+    int pendingRow_ = 0;     // the row of the build the core is fading over to
+    int swapsSeen_ = 0;
+    int palGen_ = -1;
+    int palFlip_ = 0;
+    int polySeen_ = 0;
+    int polyWait_ = kPolyWait;
+    int dispWait_ = 0;
+    int eorHold_[4] = {};
+    int eocHold_[4] = {};
+};
+
+MPC_PLUGIN_ENTRY(Mates)

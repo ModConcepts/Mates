@@ -1,0 +1,198 @@
+<p align="center"><img src="brand/modconcepts-banner.svg" alt="ModConcepts" width="560"></p>
+
+# Mates
+
+A macro oscillator for the MPC, built with Akai's MPC Plugin SDK; it needs MPC OS 3.10.1 or later. Mates is Tings with a different sound source: the first page, MOSC, is Émilie Gillet's Plaits engine (MIT) playing a **Plaits Palette** build, and every other page (FLTR, GRAIN, FG, ROUTE, TURING) is Tings'. MIDI notes are the pitch and the trigger, from MPC pads or from a sequence.
+
+Mates 1.0 is the first release from **ModConcepts**: the plugin ModConcepts - VST - Mates. (The earlier prototype by "leighty", in `mates-1.0`, is a different plugin with its own ID; projects made with it keep using it.) The source is at [github.com/ModConcepts/Mates](https://github.com/ModConcepts/Mates).
+
+## Plaits Palette builds
+
+[Plaits Palette](https://rubato.audio/plaits-palette/) by Rubato Audio builds custom firmware for Plaits, in your browser: which engine sits in each of the module's slots (24, or 32 in four banks), chord tables, the waves its wavetable engines read, and the options menu's starting settings. Mates plays those builds.
+
+Make your builds at **[rubato.audio/plaits-palette](https://rubato.audio/plaits-palette/)**. Many thanks to Rubato Audio for Plaits Palette and for supporting Mates.
+
+It cannot use the firmware WAV (or HEX) itself: that is compiled code for the module's chip. It reads the build's **configuration** instead, the `.plaits-palette.json` file Palette's **Save configuration** button writes. Mates has its own copy of every engine it knows and lays them out the way the configuration says.
+
+- **The build built into Mates** is `design/data/builtin.plaits-palette.json`: stock Plaits (its 24 factory engines). A new Mates instance with no project starts on it. Every build, this one included, also has the Rings bank (M1–M6) after its own banks. The project's `palette/` folder is only for the install script.
+- **Switching builds on the MPC, while it plays:** save the configuration from Palette into a folder named **Plaits Palette** at the top of any of the MPC's drives (an SD card, a USB stick or its internal drive). On MOSC's second page, press **Reload** (Mates looks on the drives again), then **Builds**, and tap the build to play it. Mates fades the oscillator out for about 25 ms, changes build, restrikes the notes you are holding and fades back in.
+- **A project remembers its build** by name and file. When it loads, Mates plays that build again if it is on one of the drives; if not, it keeps the build it has and the Palette Build box says which one the project wanted.
+- **Install on MPC.command** also copies `palette/` into the plugin's own `Palette` folder (listed as WITH MATES), replacing what was there, and checks for engines Mates does not have.
+- **A slot whose engine Mates does not have** stays silent, and its picture says so. The Builds panel marks a build with any such slots as SOME SILENT, and its details say how many.
+
+What a build sets, and what Mates does with it:
+
+| In the configuration | In Mates |
+| --- | --- |
+| Slots (engine per slot) | The Model knob and the model picker, in banks of eight: Green, Red, Amber (and a fourth for 32-slot builds) |
+| Chord tables (up to 16) | Chord Table, on MOSC's second page; Chords, String Machine, Chiptune, Supersaw Chords, Wave Paraphonic and Helix play it |
+| Wave lines (Chords' 15 waves, the 33-wave line) | Chords' upper MORPH range and Wave Paraphonic read them (Plaits' factory banks; a custom wave bank is not supported and reads bank 1) |
+| Stereo engines | In Stereo, these render their own left and right; every other engine plays OUT left and AUX right |
+| Starting options | Mates' defaults match this build's: AUX in Stereo |
+
+### The engines
+
+Mates knows **all of Plaits' own engines** (they are Plaits' code, with Palette's fourth control added where Palette adds one) and **these Palette engines**, which are **Mates' own versions, written from Palette's field guide**: CSaw, Sub Osc, Saw Comb, Wave Scan, Fold, Acid, Supersaw Chords, Wave Paraphonic, Helix, Vowel FOF, Ring Mod, Saw Square and Noise Bank. They do what the guide says each knob does and carry what it says on OUT and AUX, but they are not Palette's code and do not match it sample for sample.
+
+Palette names Plaits' own engines with ids. This build uses eleven of them, and Mates knows those exactly; for the other stock engines (the FM, wavetable, speech, noise and drum engines) Mates expects the ids Palette most likely uses (`two-op-fm`, `six-op-fm-1`, `wavetable`, `speech`, `analog-bass-drum` and so on), so if the install script calls one of them unknown, its id needs adding to `src/palette/palette_config.cc`. Wave Scan reads Braids' own wavetables, and Vowel FOF Plaits' vowel formants.
+
+**Mates' Rings bank.** After the build's banks, every build gets a fifth bank, **Rings** (M1-M6): Rings' six models (Modal, Sympathetic Strings, String, FM Voice, Quantized and String + Reverb) as engines, from Tings' copy of Rings. Harmonics is Rings' Structure (in Quantized, it also picks the chord), Timbre its Brightness, Morph its Damping and Twist its Position. Each note strums it with Rings' internal exciter, and Rings' own decay is the envelope (the low-pass gate stays open). OUT is the sum of Rings' two outputs and AUX their difference, so in Stereo its two pickups spread left and right. With two or four voices, each Rings uses fewer modes in the Modal model, as Rings does when it plays polyphonically (60 modes with one voice, 28 with two, 12 with four). Rings runs here at Plaits' rate; Mates keeps it in tune, but its decays and reverb run about 8% faster than on the module. For Rings with an audio input and its own page, there is Tings.
+
+Palette's other library engines (Rubato's and the community's: Glisson, GENDY, Pulsar, Natural Speech, Bytebeat and the rest) are not in Mates yet. A build that uses them plays everything else; those slots stay silent.
+
+TWIST (Palette's fourth control) is on MOSC's first page. On Plaits' own engines Mates adds it the way the guide describes, and at noon they sound as stock: Virtual Analog (square / saw balance), Phase Distortion (modulator ratio), Chords (voice-group balance), Modal Resonator (exciter resonance), Inharmonic String (excitation length), String Machine (ensemble), Wave Terrain (Y offset), VA + VCF (drive), Granular Formant (carrier bleed), Waveshaping (folder symmetry) and Particle Noise (diffusion). The other stock engines have no TWIST.
+
+## Playing it
+
+Polyphony is 1, 2 or 4 voices. Each voice is one Plaits voice, with Plaits' own decay envelope and low-pass gate; a new note takes the free voice that has waited longest, or the oldest one when they are all busy. With two or four voices they are spread across the stereo field.
+
+**TRIG** is Palette's trigger response, played by notes: **Trigger** pings the low-pass gate on each note (the module with TRIG patched); **Gate** holds it open while the note is held and lets it close after (LEVEL patched from a gate); **Vel Trig** and **Vel Gate** do the same with the pad's velocity setting the level and the accent.
+
+Harmonics, Timbre, Morph and Twist are the engine's four controls (what each does on the current engine is written on the page). Coarse is a semitone transpose, ±36; Fine is ±100 cents. LPG Decay and LPG Colour are the module's DECAY and LPG COLOUR settings. **Env → Pitch / Timbre / Morph** are Plaits' three attenuverters: with nothing patched, they set how far the internal decay envelope moves the frequency, Timbre and Morph (centre is none, left inverts). Aux Mix fades from OUT to AUX; in Stereo it is not used, because OUT and AUX are then the left and right channels.
+
+Palette's options menu is on MOSC's second page:
+
+- **Aux Out** (light 1): Aux (the engine's AUX), Stereo (OUT left, AUX right) or Sub Osc (AUX replaced by the suboscillator).
+- **Sub Osc** (light 2): square or sine, at the note or one or two octaves down.
+- **Hold** (light 7): S&H takes Harmonics, Timbre, Morph and Twist when a note starts and keeps them for that note.
+- **Attenuverters** (light 8): Stock is Plaits'. Drift moves Timbre and Morph continuously; Step picks a new held offset for each note. Either way the Env → Timbre and Env → Morph knobs set how far (and, in Drift, how fast); left of centre keeps most values close, now and then far, right of centre spreads them evenly. The envelope then no longer moves Timbre and Morph.
+- **Chord Table**: the build's tables, by name.
+
+The oscillator runs in Plaits' 12-sample blocks at the module's corrected 47872.34 Hz and is resampled to 44100, the only rate MPC OS runs. Everything after it runs at 44100.
+
+Pitch bend is ±2 semitones. CC 120 and CC 123 release every note.
+
+## Routing
+
+ROUTE has four banks, one routing slot each. A slot's destination is any Q-Link knob on any page (MOSC, its settings, FLTR, GRAIN, FG, TURING), picked from a panel; by default the slots go to Harmonics, Timbre, Morph and Twist. FG1–FG4 each reach a slot through their own depth, and the slot mixes what reaches it:
+
+- **Sum** adds the generators.
+- **Or** takes the highest and ignores negatives.
+- **Inv** adds them and turns the result upside down.
+
+The modulation is added to where that knob sits on its own page, and a full depth sweeps the whole knob; two slots on the same knob add up, and a knob a slot lets go of returns to where you left it. Pitch is the exception: it bends the oscillator up to four octaves either way, with a finer depth curve so small depths give small detunes. Model is a destination too, so a generator can walk through the models.
+
+GRAIN and then Reverb sit at the end of the chain. Reverb is the reverb from Mutable Instruments Beads (MIT), played the way Beads plays its single REVERB knob: hard left is dry, and turning it up raises the amount and lengthens the decay together.
+
+Each generator is an AD function. Attack and decay are the time a full rise or fall takes, from 4 ms to 8 s, and that time stays put while slope changes. Slope bends the curve the same way whether or not the generator is looping: full left is logarithmic and leaves the bottom quickly, the centre is linear, and full right is exponential and creeps before it snaps. The readout says Log, Linear or Exp at those three places. A note turns the voltage around only while it is falling, from wherever it is, so a long rise divides notes the way Maths divides a clock.
+
+Loop runs the fall straight back into the rise and swings the voltage around zero, so it behaves as an LFO. It does not change the slope. With the slope centred and attack equal to decay, that wave is a triangle. Both knobs at the centre is about 3 Hz. A shorter attack than decay leans the wave into a ramp.
+
+Sync is one knob. Hard left is free-running, and a note starts the rise. Turning right from there multiplies the clock, from x16 just off the stop down to x1 at the centre. Past the centre it divides, from /2 out to /16 at full right. With no clock it follows the last tempo, or 120. A looping generator keeps its rise and fall shape and locks the whole cycle to that ratio. A one-shot fires on each clock edge and ignores edges that arrive during the rise.
+
+
+## The MPC screen
+
+Six function keys: MOSC, FLTR and GRAIN in signal order, then ROUTE, TURING and FG; MOSC and ROUTE have a second page (press the key again). Every page is built from blocks of four, and each block is one Q-Link bank, so on a four-knob MPC (Live III, Live II, One) the Q-Link button steps through the blocks and the MPC frames the one under your hand. Touching a control on screen jumps the Q-Links to its bank. Double-tap a knob for the large editor. Stepped settings (poly, trig, the options, mix, loop) are touch buttons.
+
+**MOSC**, the oscillator. Plaits' column of eight lights with the slot lit in its bank's colour, the engine's name and what it is, and its OUT (bright) and AUX (blue) waveforms at the current Timbre and Morph, drawn from Mates' own engines. Beside it, **On this engine**: what Harmonics, Timbre, Morph and Twist do on this engine, each with a bar for its knob, and what AUX carries. The bank row lights the current bank; tap it to open the model picker, the build's slots in a column per bank (tap a slot to play it, DONE to close). The page takes the bank's colour. The Model knob's readout names the slot and engine (G1 Virtual Analog). Banks, as rows:
+
+| Bank | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- |
+| 1 | Model | Harmonics | Timbre | Morph |
+| 2 | Twist | Coarse | Grain D/W | Reverb |
+
+Grain D/W is the same control as DRY/WET on the GRAIN page. It starts at zero (fully dry); it is heard while GRAIN is switched on.
+
+**MOSC, second page** (press MOSC again): the low-pass gate drawn large; the **Palette Build** box (the build playing, where it is, its slots and chord tables, whether Mates has all its engines, and the **Builds** and **Reload** buttons); and Palette's options. **Builds** opens a panel of the builds on the MPC's drives, up to eight, newest first after the built-in one, each with where it is, its slots, tables and when it was saved, and the one playing lit; tap one to play it. While the list is short, the panel also shows how to send a build. Banks, as rows:
+
+| Bank | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- |
+| 1 | LPG Decay | LPG Colour | Aux Mix | Level |
+| 2 | Env → Pitch | Env → Timbre | Env → Morph | Fine |
+| 3 | Chord Table | | | |
+
+**FG**, the four function generators side by side, one bank each: Rise, Fall, Slope and Clock (the sync knob). Each shows its shape, a LOOP button and its EOR / EOC lights.
+
+**ROUTE**, four banks, one routing slot each: the depth of FG1, FG2, FG3 and FG4 into the bank's destination, and how they mix (Inv / Or / Sum). Each bank's destination is the big box at its top: tap it to open that bank's picker, a panel of every Q-Link knob on every page grouped by page (MOSC, SET for MOSC's second page, FLTR, GRAIN, FG and TURING), with the current pick lit and small numbers marking which banks send where. Tap a destination to send the bank there, OFF to clear it, and DONE to close. ROUTE's own depth knobs are not in the list. (How the modulation lands is under Routing, above.)
+
+Press ROUTE again for its second page, **Turing X**: four slots (A–D) that send TURING's X outputs to the same destinations. Each slot has a source (X1, X2 or X3), a destination box with the same picker (letters mark which slots send where), a depth on Q1–Q4, and a shape: STEPPED holds each value until its output steps, SMOOTH glides between them. The meter shows the source now (with Live View on). A Turing X slot adds to whatever FG1–FG4 send to the same destination. X1 steps with t1, X2 with t2 (every clock) and X3 with t3; across the X Range, the slot's full depth sweeps the whole knob (MOSC Pitch: the finer pitch curve, as for the FG banks). The slots move while TURING is NOTE or MOD.
+
+**Notes** (the orange button at the top of a slot's picker) makes that slot's output play MOSC instead: each trigger of its t strikes a note at its X's pitch above the root, as in NOTE mode, and the slot's depth and shape are not used. It works in both modes, so MOD with one slot on Notes is a Note + Mod set-up: say X1 plays the notes while X2 and X3 move the filter and the grains. In NOTE mode a Notes slot adds its output to those Polyphony plays. While any output plays notes, keys and pads set the root.
+
+**TURING**, Marbles' random engine playing Mates, for generative, Turing-machine-style sequences. It is Marbles' own t and X generators and quantiser, with all three trigger outputs (t1, t2, t3) and all three CV outputs (X1, X2, X3; X1 steps with t1, X2 with t2, X3 with t3). The header sets its mode:
+
+- **OFF**: keys and pads play as usual.
+- **NOTE**: TURING plays the notes, and a key or pad you play sets the root it plays above instead of sounding. How many outputs play follows Polyphony: Poly 1, t1 at X1's pitch; Poly 2, t1/X1 and t2/X2, each its own voice; Poly 4, t1/X1, t2/X2 and t3/X3 (the fourth voice lets a released note ring on). As on the module, t2 is the master clock, so it fires on every step; in Coin mode t1 and t3 share the steps between them. The outputs that are not playing still reach ROUTE's Turing X page. The legend above the sequence says which output plays which voice.
+- **MOD**: X1–X3 move ROUTE's Turing X slots, and only an output a slot sends to **Notes** plays (none, by default: then keys and pads play as usual).
+
+The controls:
+
+- **t** (triggers): Rate, Bias (how often a step fires), Jitter, and Gate (note length, which matters for the Bow exciter); trigger modes Coin, Clusters, Drums, Divide, 3 States and Markov; range ÷4 / ×1 / ×4. The clock is Marbles' own, or eighth notes from the MPC's transport, which Rate then divides or multiplies.
+- **X** (pitch): Spread, Bias and Steps (smooth to quantised), Range (2, 5 or 10 octaves above the root, Marbles' +2 V, +5 V and ±5 V), and Marbles' six scales.
+- **Déjà vu**: the amount (random at the left, a locked loop at noon, the loop shuffled to the right) and the loop Length, with LOCK t and LOCK X choosing which section loops, like Marbles' two déjà vu buttons.
+
+The sequence picture is a ring of the last 16 steps: marbles are pitches (X1 blue, X2 teal, X3 violet), the blocks in the t1 (orange), t2 (yellow) and t3 (pink) rows are steps that fired, and the purple band is the déjà vu loop. Banks, as rows:
+
+| Bank | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- |
+| 1 | Rate | t Bias | Jitter | Gate |
+| 2 | Spread | X Bias | Steps | Range |
+| 3 | Déjà vu | Length | | |
+
+**FLTR**, a 4-pole filter after the oscillator, modelled on Mutable Instruments Ripples (an analog module, so this is a model written for Tings, not a port). The output chain is MOSC → FLTR → GRAIN → Reverb → out. It starts bypassed; the page's header switches it on.
+
+- **Modes**, tapped as on the module: BP2 (band-pass), LP2 and LP4 (low-pass, 12 and 24 dB/oct) and HP2 (high-pass, as on Ripples v2).
+- **Freq** (20 Hz to 20 kHz), **Res** (self-oscillates at the top), **Drive** (pushes the input into soft saturation without making it louder) and **Mix**. Key tracking (off, 50%, 100%) makes the cutoff follow the notes; **FM** brings FG B into the cutoff.
+- **FG A** and **FG B** are the page's own function generators (Rise, Fall, Slope, Depth), fired by every note, TURING's included, or free-running with LOOP. Each goes to the cutoff, the resonance or the drive.
+
+The picture shows the filter's response for the mode, the cutoff, and the span the generators sweep it over. Banks, as rows:
+
+| Bank | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- |
+| 1 | Freq | Res | Drive | Mix |
+| 2 | FG A Rise | FG A Fall | FG A Slope | FG A Depth |
+| 3 | FG B Rise | FG B Fall | FG B Slope | FG B Depth |
+
+**GRAIN**, Mutable Instruments Beads' granular processor, after the filter and before the reverb. It is Beads' own code: its grain engine, its four quality modes and its delay mode, without its reverb, because GRAIN feeds Mates' Beads reverb instead (GRAIN's REVERB knob is the same control as MOSC's). A new instance starts with it on, as Beads' delay (SIZE fully clockwise) with SEED on NOTE: in delay mode Beads takes its delay time from the seed, so the echoes follow the time between the notes you play (MPC CLOCK locks them to the MPC's eighth notes instead), and DENSITY picks a multiple or division of that time. The page's header switches GRAIN on or off. FREEZE stops recording, so the grains keep reading the audio already in the buffer.
+
+- **Grains**: TIME (how far back in the buffer the grains read), SIZE (grain length; below a third the grains play backwards, and fully clockwise turns GRAIN into Beads' delay), SHAPE (Square, Decay, Bell, Reverse) and PITCH (±2 octaves, with flat spots at the unison, 1, 3, 4, 7, 12 and 24 semitones, as on the module).
+- **Random**: Beads' four amount knobs. Right of noon every grain takes a random value around the knob above; left of noon only some grains do.
+- **Mix**: DENSITY (left of noon, evenly spaced grains, faster further left; noon, one grain per seed; right of noon, random grains, more further right), FEEDBACK, DRY/WET and REVERB.
+- **Seed**, what fires the grains: NOTE (while a note is held, TURING's included), MPC CLOCK (the MPC's eighth notes, as Beads' clocked mode: left of noon DENSITY divides the clock, right of noon it skips steps at random), or LATCHED (all the time, as with Beads' SEED button latched).
+- **Quality**, as on the module: Hi-Fi (16-bit, 4.4 s of buffer), Lo-Fi (12-bit, 5.8 s), Clean Tape (12-bit at half rate, 11.6 s) and Dirty Tape (8-bit μ-law at half rate with wow and flutter, 17.4 s).
+
+The picture is the buffer, now at the right: where the grains read and how far TIME's randomness spreads them, how high their pitch scatters, and how long they are. Banks, as rows:
+
+| Bank | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- |
+| 1 | Time | Size | Shape | Pitch |
+| 2 | Time ± | Size ± | Shape ± | Pitch ± |
+| 3 | Density | Feedback | Dry/Wet | Reverb |
+
+**Live View** (FG and ROUTE pages) makes the playheads, the EOR / EOC lights and the mix markers move with the generators, at most ten times a second. It is off by default: the pictures that follow your knobs always update, and the moving ones are an extra that asks more of the MPC's screen. Switch it off if the screen ever stutters.
+
+In Program Q-Link mode the sixteen knobs are Model, Harmonics, Timbre, Morph, Twist, Coarse, Grain D/W, Reverb, then FG1–FG4 Rise and FG1–FG4 Fall.
+
+## Build
+
+Akai's MPC Plugin SDK sits outside this repo (`MPC_SDK`, default `~/Documents/mpc-plugin-builder-sdk-main`). The skin needs Python 3 with Pillow and numpy (`pip3 install pillow numpy`). Mates is MPC-only.
+
+```sh
+./build.sh            # the MPC plugin: build/ModConcepts - VST - Mates (arm32 and arm64)
+./build.sh skin       # only the parameters and the skin, then previews in build/previews/
+./build.sh preview model=8 timbre=0.6   # previews at any setting
+./build.sh test       # Akai's host simulator at block sizes 32, 128 and 512
+```
+
+The skin is drawn by `design/build_skin.py` (artwork in `design/skin_art.py` and `design/mosc2_art.py`, Fira Sans in `design/fonts`, SIL Open Font Licence) into `skins/`, which the SDK copies into the plugin folder. Every picture is a film strip; the ones that depend on several knobs or on the build follow display-only parameters that `Mates.cpp` writes, and their frame layouts are shared with `mates_core.h` and with the engine order in `src/palette/palette_config.h`. MOSC's waveforms come from `design/data/mosc2_waves.npy`: every engine Mates knows at 3 timbre × 3 morph settings, rendered from Mates' own engines by `design/tools/render_waves.cpp` (run it again after changing an engine, and add a row to `mosc2_art.ENGINES` for a new one).
+
+`./build.sh` has to end with `0 errors`, and each run of `./build.sh test` with `Result: PASS`.
+
+The sound is in `src/mates_core.h` and `src/palette/` (the build's reader, `palette_config.cc`; the voice that hosts the slots, `palette_voice.cc`; Mates' versions of Palette's engines, `palette_engines.cc`); `src/Mates.cpp` wraps it for the MPC. The SDK compiles only the `.cpp` files directly in `src/`, so `Mates.cpp` includes the vendored Marbles and Beads sources itself, and each Plaits and Palette source has a small file of its own (`src/plaits_*.cpp`, `src/palette_*.cpp`). FLTR, GRAIN and TURING are Tings' own files (`src/tings_ripple.h`, `src/tings_grain.h`, `src/tings_marbles.h`), shared unchanged.
+
+The builds are found and read on a thread of each instance's own (`src/palette/palette_library.cc`), never on the audio thread; the core switches between them with a short fade (`offer_config` in `mates_core.h`), and the Palette Build box's words are the plugin's text for its display values (`formatPalette` in `Mates.cpp`).
+
+The parameters are generated from `gen_params.py`, which also builds `palette/`'s configuration into the plugin (`src/palette/palette_default.h`). Change them there, then run the build. `vst/params.lock` records the order the device has already seen, so a later build will not quietly renumber a control. Saved projects find a control by its key and its position, so add new ones at the end and never rename or reorder. A project remembers the slot number, not the engine: with a different build, slot G1 plays whatever that build put there.
+
+## Onto the MPC
+
+Switch on **Enable Enhancements** and **External Plugin Support** under Preferences → Enhancements (Beta). Then use **Install on MPC.command** in this folder (developer mode, the SDK's `mpc_remote.py`); it adds the Palette configuration as well. Or copy the folder `build/ModConcepts - VST - Mates` into a folder named `VST2 Plugins` at the top of a drive, with a `Palette` folder inside it holding your `.plaits-palette.json`, and restart the MPC.
+
+## Thanks
+
+Mates stands on open-source work. The oscillator is Plaits, Wave Scan's waves are Braids', GRAIN and the reverb are Beads, and TURING is Marbles, all by Émilie Gillet of Mutable Instruments, released under the MIT licence; the page carries a thank-you. The builds come from [Plaits Palette](https://rubato.audio/plaits-palette/) by Rubato Audio: thank you to Rubato Audio for making it and for supporting Mates. Mates reads Palette's configuration files and follows its field guide, and uses none of its code. The licences and sources are in `VENDORED.md` and at the top of each file. Mutable Instruments is not involved with Mates.
+
+## ModConcepts
+
+The logo files are in `brand/` (`python3 brand/make_brand.py` draws them again): the mark, the logo for dark and light backgrounds, a square icon and the banner above. The wordmark is Fira Sans (SIL Open Font License, `design/fonts/OFL.txt`).
