@@ -280,7 +280,10 @@ def bank_vis(b):
 
 
 def banks_vis(lo, hi):
-    """While the build has lo..hi banks (pal_slots: banks / 4)."""
+    """While the build has lo..hi banks (pal_slots: banks / 4). One count is an IndexedEnabling:
+    the MPC shows nothing for a RangedEnabling whose min and max are the same."""
+    if lo == hi:
+        return ["IndexedEnabling/%d/5/%s" % (lo, P("pal_slots"))]
     return ["RangedEnabling/%d/%d/5/%s" % (lo, hi, P("pal_slots"))]
 
 
