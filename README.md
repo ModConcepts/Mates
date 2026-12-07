@@ -2,11 +2,18 @@
 
 # Mates
 
-A macro oscillator for the MPC, built with Akai's MPC Plugin SDK; it needs MPC OS 3.10.1 or later. Mates is Tings with a different sound source: the first page, MOSC, is Émilie Gillet's Plaits engine (MIT) playing a **Plaits Palette** build, and every other page (FLTR, GRAIN, FG, ROUTE, TURING) is Tings'. MIDI notes are the pitch and the trigger, from MPC pads or from a sequence.
+Mates — a Eurorack-inspired instrument for the MPC and a love-letter to Mutable Instruments, built with Akai's MPC Plugin SDK (MPC OS 3.10.1 or later).
 
-Mates 1.0 is the first release from **ModConcepts**: the plugin ModConcepts - VST - Mates. (The earlier prototype by "leighty", in `mates-1.0`, is a different plugin with its own ID; projects made with it keep using it.) The source is at [github.com/ModConcepts/Mates](https://github.com/ModConcepts/Mates).
+- MOSC: a macro oscillator built on Émilie Gillet's Plaits engine, playing custom builds made with Rubato Audio's Plaits Palette. Design a build in your browser or on your phone, save its configuration into Mates' Palette folder, and switch between builds instantly. The stock firmware includes a bank of models from Rings, alongside firmware features added by Rubato (e.g. such as ability to allocate the Aux to stereo or sub oscillator).
+- FLTR: a filter inspired by Mutable Instruments Ripples, with two function generators routable to its controls.
+- GRAIN: a granular processor based on Beads.
+- ROUTE: a modulation matrix for four function generators and the Turing machine; almost every parameter is a destination.
+- FG: four function generators inspired by Make Noise Maths.
+- TURING: Marbles' random sequencer adapted for the MPC, playing up to three voices or modulating anything: a generative dream.
 
-Mates is free and open source, and stays that way. If it earns a place in your beats, you can support ModConcepts with a tip on **[Ko-fi](https://ko-fi.com/E2O82BZ5D8)**: it keeps the updates coming.
+Plaits, Rings, Beads and Marbles DSP by Émilie Gillet, used under the MIT licence. Free and open source (MIT). Mates is an independent project, not affiliated with or endorsed by Mutable Instruments, RMake Noise or Akai Professional. Rubato Audio has been contacted and shout-out for their support on this.
+
+The source is at [github.com/ModConcepts/Mates](https://github.com/ModConcepts/Mates). Mates is free and open source, and stays that way. If it earns a place in your beats, you can support ModConcepts with a tip on **[Ko-fi](https://ko-fi.com/E2O82BZ5D8)**: it keeps the updates coming.
 
 ## Plaits Palette builds
 
