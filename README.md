@@ -6,6 +6,8 @@ A macro oscillator for the MPC, built with Akai's MPC Plugin SDK; it needs MPC O
 
 Mates 1.0 is the first release from **ModConcepts**: the plugin ModConcepts - VST - Mates. (The earlier prototype by "leighty", in `mates-1.0`, is a different plugin with its own ID; projects made with it keep using it.) The source is at [github.com/ModConcepts/Mates](https://github.com/ModConcepts/Mates).
 
+Mates is free and open source, and stays that way. If it earns a place in your beats, you can support ModConcepts with a tip on **[Ko-fi](https://ko-fi.com/E2O82BZ5D8)**: it keeps the updates coming.
+
 ## Plaits Palette builds
 
 [Plaits Palette](https://rubato.audio/plaits-palette/) by Rubato Audio builds custom firmware for Plaits, in your browser: which engine sits in each of the module's slots (24, or 32 in four banks), chord tables, the waves its wavetable engines read, and the options menu's starting settings. Mates plays those builds.
@@ -196,3 +198,5 @@ Mates stands on open-source work. The oscillator is Plaits, Wave Scan's waves ar
 ## ModConcepts
 
 The logo is a patch lead: a plug, its cable underlining the name, and a plug at the far end; the icon is MC on the same lead. The files are in `brand/` (`python3 brand/make_brand.py` draws them again): the logo for dark and light backgrounds, the banner above, the MC icon (dark and light), and the small version the plugin's pages show in their header. The wordmark is Fira Sans (SIL Open Font License, `design/fonts/OFL.txt`).
+
+Mates is an independent project, not affiliated with or endorsed by Mutable Instruments, Émilie Gillet or Akai Professional / inMusic. Mutable Instruments is a registered trademark.
