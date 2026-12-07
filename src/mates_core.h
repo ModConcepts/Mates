@@ -1444,8 +1444,8 @@ inline void run_block(Core *t) {
     float g = t->sm_level;
     beads::FloatFrame frames[BLOCK];
 
-    /* RIPLE: its generators move the cutoff (in octaves), the resonance or the drive; FM is
-     * generator B into the cutoff; key tracking follows the note. */
+    /* RIPLE: its generators move the cutoff (in octaves), the resonance, the drive, the FM
+     * amount or the mix; FM is generator B into the cutoff; key tracking follows the note. */
     const int rpl_on = t->p[P_RPL_ON] > 0.5f;
     const int rpl_mode = clampi((int)lroundf(t->p[P_RPL_MODE]), 0, 3);
     float rpl_drive = 1.f, rpl_mix = 0.f;
@@ -1455,15 +1455,18 @@ inline void run_block(Core *t) {
         float oct = 9.9658f * clampf(t->p[P_RPL_FREQ], 0.f, 1.f);
         float res = t->p[P_RPL_RES];
         float drv = t->sm_rpl_drive;
+        float fm = atten_law(t->p[P_RPL_FM], 0), mix = t->sm_rpl_mix;
         for (int gi = 0; gi < 2; gi++) {
             int b = rfg_base(gi);
             float a = atten_law(t->p[b + RF_DEPTH], 0) * t->rfg[gi].level;
-            int dest = clampi((int)lroundf(t->p[b + RF_DEST]), 0, 2);
+            int dest = clampi((int)lroundf(t->p[b + RF_DEST]), 0, 4);
             if (dest == 0) oct += 5.f * a;
             else if (dest == 1) res += a;
-            else drv += a;
+            else if (dest == 2) drv += a;
+            else if (dest == 3) fm += a;
+            else mix += a;
         }
-        oct += 5.f * atten_law(t->p[P_RPL_FM], 0) * t->rfg[1].level;
+        oct += 5.f * clampf(fm, -1.f, 1.f) * t->rfg[1].level;
         int key = clampi((int)lroundf(t->p[P_RPL_KEY]), 0, 2);
         oct += 0.5f * (float)key * (t->cur_note - 60.f) / 12.f;
         float hz = 20.f * exp2f(oct);
@@ -1471,7 +1474,7 @@ inline void run_block(Core *t) {
         t->riple[0].set(hz, res, BLOCK);
         t->riple[1].set(hz, res, BLOCK);
         rpl_drive = 1.f + 7.f * clampf(drv, 0.f, 1.f);
-        rpl_mix = clampf(t->sm_rpl_mix, 0.f, 1.f);
+        rpl_mix = clampf(mix, 0.f, 1.f);
     }
     for (int i = 0; i < BLOCK; i++) {
         float l = out[i] * g;
@@ -1524,7 +1527,7 @@ inline void process(Core *t, const float *in_l, const float *in_r, float *out_l,
 }
 
 /* ---- Display values for the skin. Film-strip layouts must match design/skin_layout.py. */
-constexpr int MW_T = 2, MW_M = 1;                  /* mosc_wave: timbre x morph, per engine (2) */
+constexpr int MW_T = 3, MW_M = 3;                  /* mosc_wave: timbre x morph, per engine (9) */
 constexpr int ML_N = 6;                            /* mosc_lpg: decay x colour curve     (36) */
 constexpr int SH_RF = 5, SH_FILL = 3, SH_SL = 3;  /* fgN_shape: rise share x length x slope (45) */
 constexpr int PH_N = 33;                           /* fgN_phase: 0 = none, 1..32  */

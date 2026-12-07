@@ -48,7 +48,9 @@ OPTS = {
     "bypass": ["Bypass", "On"],
     "rmode": ["BP2", "LP2", "LP4", "HP2"],
     "rkey": ["Off", "50%", "100%"],
-    "rdest": ["Freq", "Res", "Drive"],
+    # FG A / FG B into the filter: FM (the FM knob's amount) and Mix added after the first three,
+    # so older projects keep theirs
+    "rdest": ["Freq", "Res", "Drive", "FM", "Mix"],
     "gseed": ["Note", "MPC Clock", "Latched"],
     "gqual": ["Hi-Fi", "Lo-Fi", "Clean Tape", "Dirty Tape"],
 }
@@ -249,11 +251,11 @@ for key in MRB_DISPLAY:
 # ---- 1.4: FLTR (was RIPLE), a Ripples-style 4-pole filter after the resonator, with its own two
 # function generators. Bypassed by default, so older projects sound as they did.
 PARAMS += [
-    ("rpl_on", "Fltr", "opt", "bypass", "Bypass"),
+    ("rpl_on", "Fltr", "opt", "bypass", "On"),
     ("rpl_mode", "Fltr Mode", "opt", "rmode", "LP4"),
-    ("rpl_freq", "Fltr Freq", "float", (0, 1, 0.75)),
-    ("rpl_res", "Fltr Res", "float", (0, 1, 0.2)),
-    ("rpl_drive", "Fltr Drive", "float", (0, 1, 0.25)),
+    ("rpl_freq", "Fltr Freq", "float", (0, 1, 1.0)),     # starts wide open, flat and clean
+    ("rpl_res", "Fltr Res", "float", (0, 1, 0.0)),
+    ("rpl_drive", "Fltr Drive", "float", (0, 1, 0.0)),
     ("rpl_mix", "Fltr Mix", "float", (0, 1, 1.0)),
     ("rpl_fm", "Fltr FM", "depth", 0.0),
     ("rpl_key", "Fltr Key", "opt", "rkey", "Off"),

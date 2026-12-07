@@ -85,7 +85,7 @@ Sync is one knob. Hard left is free-running, and a note starts the rise. Turning
 
 Six function keys: MOSC, FLTR and GRAIN in signal order, then ROUTE, TURING and FG; MOSC and ROUTE have a second page (press the key again). Every page is built from blocks of four, and each block is one Q-Link bank, so on a four-knob MPC (Live III, Live II, One) the Q-Link button steps through the blocks and the MPC frames the one under your hand. Touching a control on screen jumps the Q-Links to its bank. Double-tap a knob for the large editor. Stepped settings (poly, trig, the options, mix, loop) are touch buttons.
 
-**MOSC**, the oscillator. Plaits' column of eight lights with the slot lit in its bank's colour, the engine's name and what it is, and its OUT (bright) and AUX (blue) waveforms at the current Timbre and Morph, drawn from Mates' own engines. Beside it, **On this engine**: what Harmonics, Timbre, Morph and Twist do on this engine, each with a bar for its knob, and what AUX carries. The bank row lights the current bank; tap it to open the model picker, the build's slots in a column per bank (tap a slot to play it, DONE to close). The page takes the bank's colour. The Model knob's readout names the slot and engine (G1 Virtual Analog). Banks, as rows:
+**MOSC**, the oscillator. Plaits' column of eight lights with the slot lit in its bank's colour, the engine's name and what it is, and its OUT (bright) and AUX (blue) waveforms at the current Timbre and Morph, drawn from Mates' own engines. Beside it, **On this engine**: what Harmonics, Timbre, Morph and Twist do on this engine, each with a bar for its knob, and what AUX carries. The bank row has a button for each of the build's banks and the Rings bank, the playing one lit: tap one to play that bank's first slot. **ALL 40 SLOTS** (or a tap on the slot display) opens the model picker, the build's slots in a column per bank (tap a slot to play it, DONE to close). The page takes the bank's colour. The Model knob's readout names the slot and engine (G1 Virtual Analog). Banks, as rows:
 
 | Bank | 1 | 2 | 3 | 4 |
 | --- | --- | --- | --- | --- |
@@ -130,13 +130,13 @@ The sequence picture is a ring of the last 16 steps: marbles are pitches (X1 blu
 | 2 | Spread | X Bias | Steps | Range |
 | 3 | Déjà vu | Length | | |
 
-**FLTR**, a 4-pole filter after the oscillator, modelled on Mutable Instruments Ripples (an analog module, so this is a model written for Tings, not a port). The output chain is MOSC → FLTR → GRAIN → Reverb → out. It starts bypassed; the page's header switches it on.
+**FLTR**, a 4-pole filter after the oscillator, modelled on Mutable Instruments Ripples (an analog module, so this is a model written for Tings, not a port). The output chain is MOSC → FLTR → GRAIN → Reverb → out. It starts on, wide open (Freq at the top, Res and Drive at zero, Mix full), so it is clean until you turn it down; the page's header bypasses it.
 
 - **Modes**, tapped as on the module: BP2 (band-pass), LP2 and LP4 (low-pass, 12 and 24 dB/oct) and HP2 (high-pass, as on Ripples v2).
 - **Freq** (20 Hz to 20 kHz), **Res** (self-oscillates at the top), **Drive** (pushes the input into soft saturation without making it louder) and **Mix**. Key tracking (off, 50%, 100%) makes the cutoff follow the notes; **FM** brings FG B into the cutoff.
-- **FG A** and **FG B** are the page's own function generators (Rise, Fall, Slope, Depth), fired by every note, TURING's included, or free-running with LOOP. Each goes to the cutoff, the resonance or the drive.
+- **FG A** and **FG B** are the page's own function generators (Rise, Fall, Slope, Depth), fired by every note, TURING's included, or free-running with LOOP. Each goes to the cutoff (FREQ), the resonance (RES), the drive (DRIVE), the FM amount (FM) or the mix (MIX).
 
-The picture shows the filter's response for the mode, the cutoff, and the span the generators sweep it over. Banks, as rows:
+The page has no graph, so the knobs are big: the filter's four along the top (with FM beside them), FG A and FG B under. Banks, as rows:
 
 | Bank | 1 | 2 | 3 | 4 |
 | --- | --- | --- | --- | --- |

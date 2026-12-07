@@ -2002,7 +2002,7 @@
         "Bypass",
         "On"
       ],
-      "default": "Bypass"
+      "default": "On"
     },
     {
       "key": "rpl_mode",
@@ -2020,21 +2020,21 @@
       "name": "Fltr Freq",
       "min": 0,
       "max": 1,
-      "default": 0.75
+      "default": 1.0
     },
     {
       "key": "rpl_res",
       "name": "Fltr Res",
       "min": 0,
       "max": 1,
-      "default": 0.2
+      "default": 0.0
     },
     {
       "key": "rpl_drive",
       "name": "Fltr Drive",
       "min": 0,
       "max": 1,
-      "default": 0.25
+      "default": 0.0
     },
     {
       "key": "rpl_mix",
@@ -2108,7 +2108,9 @@
       "options": [
         "Freq",
         "Res",
-        "Drive"
+        "Drive",
+        "FM",
+        "Mix"
       ],
       "default": "Freq"
     },
@@ -2159,7 +2161,9 @@
       "options": [
         "Freq",
         "Res",
-        "Drive"
+        "Drive",
+        "FM",
+        "Mix"
       ],
       "default": "Res"
     },

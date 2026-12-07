@@ -263,7 +263,7 @@ MOSC_SLOT = (90, 200, 176, 20)      # 'SLOT G1 · GREEN'
 MOSC_WAVE = (262, 84, 470, 174)     # waveform strips
 MOSC_INFO = (754, 64, 1256, 280)    # 'on this engine'
 MOSC_INFO_IN = (770, 72, 470, 200)  # its strip
-MW_T, MW_M, ML_N = 2, 1, 6          # must match mates_core.h
+MW_T, MW_M, ML_N = 3, 3, 6          # must match mates_core.h
 N_SLOTS = gen_params.MAX_SLOTS       # a build's slots
 N_MODEL = gen_params.ALL_SLOTS       # the Model knob's values: the build's, then the Rings bank
 RINGS_SLOT, RINGS_COUNT = gen_params.RINGS_SLOT, gen_params.RINGS_COUNT
@@ -314,6 +314,7 @@ def mosc_background(b):
     d.line([(x0 * A.S, (y0 + h / 2) * A.S), ((x0 + w) * A.S, (y0 + h / 2) * A.S)], fill=A.hexc("#262B32"), width=A.S)
     A.text(d, (x0 + 4, 76), "OUT", A.F("SemiBold", 9), A.INK_DIM, "lm", spacing=1.5)
     A.text(d, (x0 + 38, 76), "AUX", A.F("SemiBold", 9), A.hexc(M.AUX_HUE), "lm", spacing=1.5)
+    A.text(d, (90, 236), "TAP TO PICK A SLOT", A.F("SemiBold", 9), A.INK_FAINT, "lm", spacing=1.4)
     # with thanks to the authors of the code at the heart of Mates
     A.text(d, (736, 274), "PLAITS, BRAIDS, BEADS & MARBLES BY ÉMILIE GILLET · BUILDS FROM PLAITS PALETTE BY RUBATO "
            "AUDIO (RUBATO.AUDIO) · THANK YOU", A.F("Regular", 8), A.INK_FAINT, "rs", spacing=0.8)
@@ -399,11 +400,26 @@ def mpick_button(skin, file, img, bid, x, y, inval=None):
     return custom(key, file, x, y, w, h, MPICK, inval=inval)
 
 
+BANK_ROW_W = 968        # the bank buttons' share of the row; ALL 40 SLOTS takes the rest
+ALL_SLOTS = (1000, 256)
+
+
 def bank_chip_layout(n):
-    """(x, width) of each bank chip when the build has n banks."""
+    """(x, width) of each bank button when the row has n of them."""
     gap = 8
-    cw = int((1232 - gap * (n - 1)) / n)
+    cw = int((BANK_ROW_W - gap * (n - 1)) / n)
     return [(24 + b * (cw + gap), cw) for b in range(n)]
+
+
+def bank_jump(skin, file, w, h, slot, x, y, inval):
+    """A see-through button over a bank's chip: it plays the bank's first slot (Model = slot)."""
+    img = A.canvas(w, h)
+    A.rrect(ImageDraw.Draw(img), (0, 0, w, h), 9, fill=(15, 18, 21, 6))
+    skin.image(file, A.finish(img))
+    key = skin.define("bj_%d_%s" % (slot, file), [entry("Button", "Button", {
+        "version": 2, "onImage": file, "offImage": file, "buttonId": slot, "numButtonsInGroup": N_MODEL,
+        "handleName": "Data", "gestureBehaviour": "Instant"}, 0, 0, w, h)])
+    return custom(key, file, x, y, w, h, P("model"), inval=inval)
 
 
 def build_mosc(skin):
@@ -444,21 +460,26 @@ def build_mosc(skin):
         for i, key in enumerate(["harmonics", "timbre", "morph", "twist"]):
             comps.append(view(skin, "mosc_bar_%d.png" % b, bar, 32, 870, MOSC_INFO_IN[1] + M.INFO_Y0 + i * M.INFO_DY + 11, key,
                               inval=bank_vis(b)))
-    # the bank row: the build's banks and the Rings bank, the Model knob's lit; any of them
-    # opens the model picker
+    # the bank row: a button for each of the build's banks and the Rings bank (the playing
+    # bank lit in its colour; a tap plays that bank's first slot), then ALL 40 SLOTS (the picker)
     for n in range(1, 5):
         for i, (bx, bw) in enumerate(bank_chip_layout(n + 1)):
             b = i if i < n else 4
             name, hue = M.BANKS[b]
             off = "mbank_%d_%d_off.png" % (n, i)
             on = "mbank_%d_%d_on.png" % (n, i)
-            skin.image(off, A.chip(bw, 40, name, False, hue, size=12, radius=9, dot=hue))
-            skin.image(on, A.chip(bw, 40, name, True, hue, size=12, radius=9))
+            skin.image(off, A.chip(bw, 40, name, False, hue, size=13, radius=9, dot=hue))
+            skin.image(on, A.chip(bw, 40, name, True, hue, size=13, radius=9))
             comps.append(image_entry(off, bx, 290, bw, 40, inval=banks_vis(n, n)))
             comps.append(image_entry(on, bx, 290, bw, 40, inval=banks_vis(n, n) + bank_vis(b)))
-    tap = A.canvas(1232, 40)
-    A.rrect(ImageDraw.Draw(tap), (0, 0, 1232, 40), 9, fill=(15, 18, 21, 6))
-    comps.append(mpick_button(skin, "mbank_tap.png", A.finish(tap), 1, 24, 290))
+            comps.append(bank_jump(skin, "mbank_%d_%d_tap.png" % (n, i), bw, 40, b * 8, bx, 290, banks_vis(n, n)))
+    ax, aw = ALL_SLOTS
+    comps.append(mpick_button(skin, "mbank_all.png", A.chip(aw, 40, "ALL 40 SLOTS", False, A.CREAM, size=12, radius=9),
+                              1, ax, 290))
+    # the slot display opens the picker too
+    tap = A.canvas(226, 196)
+    A.rrect(ImageDraw.Draw(tap), (0, 0, 226, 196), 12, fill=(15, 18, 21, 6))
+    comps.append(mpick_button(skin, "mslot_tap.png", A.finish(tap), 1, 30, 72))
     # bank 1: Model, Harmonics, Timbre, Morph, in the bank's colour
     cols = columns()
     for i, key in enumerate(["model", "harmonics", "timbre", "morph"]):
@@ -1512,6 +1533,125 @@ def right_groups(groups):
 RPL_HEADER = [("FLTR", "rpl_on", ["BYPASS", "ON"], 80), ("KEY TRACK", "rpl_key", ["OFF", "50%", "100%"], 58)]
 
 
+# The FLTR and GRAIN pages have no graphs: three rows of panels in five columns, the first
+# row with big knobs (as MOSC's), the others with mid-size knobs; the left column holds each
+# row's buttons and notes.
+COLS5 = None   # set in big_columns()
+ROW_BIG = (132, 176)            # y, h of the first (big) row
+ROW_MID = [(334, 132), (482, 132)]   # y, h of the second and third rows
+
+
+def big_columns():
+    return columns(5, 24, 1232, 10)
+
+
+def chain_text(d, y, lit):
+    """The signal chain on one line, the page's own stage lit."""
+    stages = [("MOSC", "#57D98A"), ("FLTR", A.FILT_HUE), ("GRAIN", A.GRN_HUE), ("REVERB", A.INK_DIM_HEX), ("OUT", A.CREAM)]
+    probe = ImageDraw.Draw(A.canvas(10, 10))
+    parts = []
+    for i, (nm, hue) in enumerate(stages):
+        parts.append((nm, A.hexc(hue) if nm == lit else A.INK_FAINT))
+        if i < len(stages) - 1:
+            parts.append(("→", A.INK_FAINT))
+    f = A.F("SemiBold", 10)
+    widths = [probe.textlength(t, font=f) / A.S + (len(t) - 1) * 1.5 + 12 for t, _ in parts]
+    x = 1256 - sum(widths) + 12
+    for (t, col), w in zip(parts, widths):
+        A.text(d, (x, y), t, f, col, "lm", spacing=1.5)
+        x += w
+
+
+def panel_bg(d, x, y, w, h):
+    A.rrect(d, (x, y, x + w, y + h), 14, fill=A.PANEL, outline=A.LINE)
+
+
+def big_bg(img, x, y, w, h, lab, q, hue, sub):
+    """A big-knob panel's picture: a hue tab, Q and name on top, the sub-label at the right, the knob's well."""
+    d = ImageDraw.Draw(img)
+    panel_bg(d, x, y, w, h)
+    A.rrect(d, (x + 16, y + 1, x + 70, y + 4), 2, fill=A.hexc(hue))
+    if q:
+        A.text(d, (x + 18, y + 24), q, A.F("Bold", 11), A.hexc(hue), "lm")
+    A.text(d, (x + (46 if q else 18), y + 24), lab, A.F("SemiBold", 14), A.INK, "lm", spacing=2)
+    if sub:
+        A.text(d, (x + w - 16, y + 24), sub, A.F("SemiBold", 9), A.INK_FAINT, "rm", spacing=1.4)
+    A.knob_body(img, x + w / 2, y + h / 2 + 6, 40)
+
+
+def big_comps(skin, x, y, w, h, key, hue, bip, file):
+    img = skin.images.get(file) or A.knob_strip(40, hue, bip, KF, line=True)
+    return [knob(skin, file, img, KF, x + w / 2, y + h / 2 + 6, key),
+            value_label(skin, x + 10, y + h - 36, w - 20, 30, key, 20, A.CREAM)]
+
+
+def mid_bg(img, x, y, w, h, lab, q, hue, sub):
+    d = ImageDraw.Draw(img)
+    panel_bg(d, x, y, w, h)
+    A.knob_body(img, x + 58, y + h / 2, 34)
+    d = ImageDraw.Draw(img)
+    A.text(d, (x + 112, y + h / 2 - 22), lab, A.F("SemiBold", 13), A.INK, "lm", spacing=2)
+    A.text(d, (x + w - 16, y + h / 2 - 22), q, A.F("Bold", 11), A.hexc(hue), "rm")
+    if sub:
+        A.text(d, (x + 112, y + h / 2 + 34), sub, A.F("SemiBold", 9), A.INK_FAINT, "lm", spacing=1.4)
+
+
+def mid_comps(skin, x, y, w, h, key, hue, bip, file):
+    img = skin.images.get(file) or A.knob_strip(34, hue, bip, KF)
+    return [knob(skin, file, img, KF, x + 58, y + h / 2, key),
+            value_label(skin, x + 108, y + h / 2 - 6, w - 118, 30, key, 22, A.CREAM, "left verticallyCentred")]
+
+
+def page_rows(img, d, panels, left_bg):
+    """The three rows' pictures: section names, the left panels (left_bg(img, d, r, x, y, w, h)) and the knob panels."""
+    cols = big_columns()
+    for r, (name, hue, knobs) in enumerate(panels):
+        y, h = ROW_BIG if r == 0 else ROW_MID[r - 1]
+        A.text(d, (26, y - 12), name, A.F("SemiBold", 11), A.hexc(hue), "lm", spacing=2)
+        bx, bw = cols[0]
+        left_bg(img, d, r, bx, y, bw, h)
+        d = ImageDraw.Draw(img)
+        for i, (lab, key, sub, bip) in enumerate(knobs):
+            cx, cw = cols[i + 1]
+            (big_bg if r == 0 else mid_bg)(img, cx, y, cw, h, lab, "Q%d" % (i + 1), hue, sub)
+            d = ImageDraw.Draw(img)
+    return d
+
+
+def page_knobs(skin, panels, tag):
+    comps = []
+    cols = big_columns()
+    for r, (name, hue, knobs) in enumerate(panels):
+        y, h = ROW_BIG if r == 0 else ROW_MID[r - 1]
+        for i, (lab, key, sub, bip) in enumerate(knobs):
+            cx, cw = cols[i + 1]
+            file = "knob_%s_%d_%s.png" % (tag, r, "bip" if bip else "uni")
+            comps += (big_comps if r == 0 else mid_comps)(skin, cx, y, cw, h, key, hue, bip, file)
+    return comps
+
+
+def page_qbounds():
+    cols = big_columns()
+    x0 = cols[1][0] - 6
+    rows = [ROW_BIG] + ROW_MID
+    return [(x0, y - 6, 1262 - x0, h + 12) for y, h in rows]
+
+
+RPL_HEADER = [("FLTR", "rpl_on", ["BYPASS", "ON"], 80), ("KEY TRACK", "rpl_key", ["OFF", "50%", "100%"], 58)]
+RPL_DESTS = ["FREQ", "RES", "DRIVE", "FM", "MIX"]   # gen_params.py's rdest
+
+
+def rpl_left(img, d, r, x, y, w, h):
+    if r == 0:   # FM: a big knob of its own, generator B into the cutoff
+        big_bg(img, x, y, w, h, "FM", "", A.FGB_HUE, "FROM FG B")
+    else:
+        name, hue = [("FG A", A.FGA_HUE), ("FG B", A.FGB_HUE)][r - 1]
+        panel_bg(d, x, y, w, h)
+        A.rrect(d, (x + 12, y + 12, x + 76, y + 40), 8, fill=A.hexc(hue))
+        A.text(d, (x + 44, y + 26), name, A.F("Bold", 11), A.BG, "mm", spacing=1)
+        A.text(d, (x + 14, y + 54), "WHERE IT GOES", A.F("SemiBold", 9), A.INK_FAINT, "lm", spacing=1.4)
+
+
 def rpl_background():
     img = A.canvas(W, H, A.BG)
     A.vignette(img, A.FILT_HUE, W, H)
@@ -1519,66 +1659,9 @@ def rpl_background():
     header(img, d)
     for label, key, opts, w, x0 in right_groups(RPL_HEADER):
         A.text(d, (x0 - 10, 28), label, A.F("SemiBold", 11), A.INK_DIM, "rm", spacing=2)
-    # response graph
-    A.rrect(d, RESP, 16, fill=A.DISPLAY, outline=A.LINE)
-    A.text(d, (RESP[0] + 16, RESP[1] + 14), "RESPONSE", A.F("SemiBold", 11), A.INK_DIM, "lm", spacing=2)
-    gx, gy, gw, gh = GRAPH
-    import math
-    fx = lambda f: gx + gw * math.log(f / A.F_MIN) / math.log(A.F_MAX / A.F_MIN)
-    fy = lambda db: gy + gh * (A.DB_TOP - db) / (A.DB_TOP - A.DB_BOT)
-    for f in [50, 100, 200, 500, 1000, 2000, 5000, 10000]:
-        X = fx(f)
-        d.line([(X * A.S, gy * A.S), (X * A.S, (gy + gh) * A.S)], fill=A.hexc("#1C2026"), width=A.S)
-        A.text(d, (X, gy + gh + 12), ("%dk" % (f // 1000)) if f >= 1000 else str(f), A.F("SemiBold", 9), A.INK_FAINT, "mm")
-    for db in [12, 0, -12, -24]:
-        Y = fy(db)
-        d.line([(gx * A.S, Y * A.S), ((gx + gw) * A.S, Y * A.S)], fill=A.hexc("#262B32" if db == 0 else "#181C21"), width=A.S)
-        A.text(d, (gx - 8, Y), ("%+d" % db) if db else "0", A.F("SemiBold", 9), A.INK_FAINT, "rm")
-    # signal chain
-    box = (1090, 58, 1256, 236)
-    A.rrect(d, box, 12, fill=A.hexc("#111418"), outline=A.LINE)
-    A.text(d, (box[0] + 14, box[1] + 18), "SIGNAL CHAIN", A.F("SemiBold", 11), A.INK_DIM, "lm", spacing=2)
-    stages = [("MOSC", "#57D98A", False), ("FLTR", A.FILT_HUE, True),
-              ("GRAIN", A.GRN_HUE, False), ("REVERB", A.INK_DIM_HEX, False), ("OUT", A.CREAM, False)]
-    top, bot = box[1] + 36, box[3] - 12
-    hgt = (bot - top - 4 * 6) / 5
-    cx = (box[0] + box[2]) / 2
-    for i, (nm, hue, lit) in enumerate(stages):
-        yy = top + i * (hgt + 6)
-        A.rrect(d, (box[0] + 14, yy, box[2] - 14, yy + hgt), 7, fill=A.hexc(hue) if lit else A.hexc("#0F1215"),
-                outline=None if lit else A.LINE)
-        A.text(d, (cx, yy + hgt / 2), nm, A.F("SemiBold", 11), A.BG if lit else A.hexc(hue), "mm", spacing=2)
-        if i < len(stages) - 1:
-            ay = yy + hgt + 3
-            d.polygon([((cx - 4) * A.S, (ay - 2) * A.S), ((cx + 4) * A.S, (ay - 2) * A.S), (cx * A.S, (ay + 3) * A.S)],
-                      fill=A.INK_FAINT)
-    A.text(d, (28, 261), "MODE", A.F("SemiBold", 11), A.INK_DIM, "lm", spacing=2)
-    A.text(d, (1252, 261), "TAPPED AS ON THE MODULE: BAND 2-POLE \u00b7 LOW 2-POLE \u00b7 LOW 4-POLE \u00b7 HIGH 2-POLE",
-           A.F("Regular", 9), A.INK_FAINT, "rm", spacing=1)
-    # rows
-    for r, y in enumerate(RPL_ROWS):
-        name, hue, panels = RPL_PANELS[r]
-        A.text(d, (26, y + 4), name, A.F("SemiBold", 10), A.hexc(hue), "lm", spacing=2)
-        A.rrect(d, (24, y + 14, 24 + LEFT_W, y + 104), 12, fill=A.PANEL, outline=A.LINE)
-        if r == 0:
-            A.knob_body(img, 24 + 50, y + 59, 20)
-            d = ImageDraw.Draw(img)
-            A.text(d, (24 + 86, y + 45), "FM", A.F("SemiBold", 12), A.INK_DIM, "lm", spacing=2)
-            A.text(d, (24 + LEFT_W - 14, y + 45), "FROM FG B", A.F("Regular", 9), A.INK_FAINT, "rm", spacing=1)
-        else:
-            A.rrect(d, (36, y + 22, 76, y + 40), 5, fill=A.hexc(hue))
-            A.text(d, (56, y + 31), name, A.F("Bold", 10), A.BG, "mm", spacing=1)
-            A.rrect(d, (36, y + 46, 24 + LEFT_W - 12, y + 78), 7, fill=A.DISPLAY, outline=A.LINE)
-        for i, (lab, key, sub, bip) in enumerate(panels):
-            bx = KX0 + i * (KW + 10)
-            A.rrect(d, (bx, y + 14, bx + KW, y + 104), 12, fill=A.PANEL, outline=A.LINE)
-            cy = y + 59
-            A.knob_body(img, bx + 44, cy, 22)
-            d = ImageDraw.Draw(img)
-            A.text(d, (bx + 86, cy - 14), lab, A.F("SemiBold", 12), A.INK_DIM, "lm", spacing=2)
-            A.text(d, (bx + KW - 14, cy - 14), "Q%d" % (i + 1), A.F("Bold", 10), A.hexc(hue), "rm")
-            if sub:
-                A.text(d, (bx + KW - 14, cy + 13), sub, A.F("Regular", 10), A.INK_FAINT, "rm", spacing=1)
+    A.text(d, (26, 82), "MODE", A.F("SemiBold", 11), A.INK_DIM, "lm", spacing=2)
+    chain_text(d, 82, "FLTR")
+    page_rows(img, d, RPL_PANELS, rpl_left)
     return img
 
 
@@ -1587,57 +1670,30 @@ def build_riple(skin):
     for label, key, opts, w, x0 in right_groups(RPL_HEADER):
         xs = [x0 + i * (w + 4) for i in range(len(opts))]
         comps += chip_buttons(skin, "rplh_" + key, key, opts, xs, 10, w, 36, A.CREAM, size=13, radius=8)
-    gx, gy, gw, gh = GRAPH
-    n = RV_FREQ * RV_RES
-    for m, mode in enumerate(A.RIPLE_MODES):
-        def curve(f, mode=mode):
-            fbin, rbin = f // RV_RES, f % RV_RES
-            fc = A.F_MIN * (A.F_MAX / A.F_MIN) ** (fbin / (RV_FREQ - 1))
-            return A.riple_curve_frame(gw, gh, fc, rbin / (RV_RES - 1), mode, A.FILT_HUE)
-        comps.append(view(skin, "rpl_curve_%d.png" % m, A.strip(curve, n, gw, gh), n, gx, gy, "rpl_view",
-                          inval=["IndexedEnabling/%d/4/%s" % (m, P("rpl_mode"))]))
-    comps.append(view(skin, "rpl_cutoff.png", A.strip(lambda f: A.riple_cutoff_frame(gw, gh, f / 23, A.FILT_HUE), 24, gw, gh),
-                      24, gx, gy, "rpl_freq"))
-    ns = 1 + SW_N * SW_N
-    comps.append(view(skin, "rpl_sweep.png", A.strip(lambda f: A.riple_sweep_frame(gw, 12, f, SW_N, A.FGA_HUE), ns, gw, 12),
-                      ns, gx, 80, "rpl_sweep"))
-    xs = [84 + i * 104 for i in range(4)]
-    comps += chip_buttons(skin, "rplm", "rpl_mode", A.RIPLE_MODES, xs, 244, 100, 34, A.FILT_HUE, size=13, radius=8)
-    # FM (touch) in the filter row
-    y = RPL_ROWS[0]
-    img = skin.images.get("knob_rpl_fm.png") or A.knob_strip(20, A.FGB_HUE, True, KF)
-    comps.append(knob(skin, "knob_rpl_fm.png", img, 127, 24 + 50, y + 59, "rpl_fm"))
-    comps.append(value_label(skin, 24 + 86, y + 58, 110, 26, "rpl_fm", 17, A.CREAM, "left verticallyCentred"))
-    # FG A / FG B: shape, LOOP, destination
-    for r, (tag, hue) in enumerate([("rpa", A.FGA_HUE), ("rpb", A.FGB_HUE)], start=1):
-        y = RPL_ROWS[r]
-        on = A.chip(70, 22, "LOOP", True, hue, size=10, radius=6)
-        off = A.chip(70, 22, "LOOP", False, hue, size=10, radius=6)
-        comps.append(toggle(skin, "%s_loop_on.png" % tag, on, "%s_loop_off.png" % tag, off, 24 + LEFT_W - 82, y + 20,
+    xs = [86 + i * 104 for i in range(4)]
+    comps += chip_buttons(skin, "rplm", "rpl_mode", A.RIPLE_MODES, xs, 64, 98, 36, A.FILT_HUE, size=13, radius=8)
+    cols = big_columns()
+    # FM, big, in the left column of the filter row
+    bx, bw = cols[0]
+    y, h = ROW_BIG
+    comps += big_comps(skin, bx, y, bw, h, "rpl_fm", A.FGB_HUE, True, "knob_rpl_fm.png")
+    # FG A / FG B: LOOP and where each goes (FREQ, RES, DRIVE on one line; FM, MIX under)
+    for r, (tag, hue) in enumerate([("rpa", A.FGA_HUE), ("rpb", A.FGB_HUE)]):
+        y, h = ROW_MID[r]
+        on = A.chip(64, 28, "LOOP", True, hue, size=10, radius=7)
+        off = A.chip(64, 28, "LOOP", False, hue, size=10, radius=7)
+        comps.append(toggle(skin, "%s_loop_on.png" % tag, on, "%s_loop_off.png" % tag, off, bx + bw - 76, y + 12,
                             "%s_loop" % tag))
-        sw, sh = LEFT_W - 36, 28
-        ns = SH_RF * SH_FILL * SH_SL   # mates_core.h's display_shape
-
-        def shape(k, hue=hue, sw=sw):
-            sl, fill_i, rf = k % SH_SL, (k // SH_SL) % SH_FILL, k // (SH_SL * SH_FILL)
-            return A.fg_shape_frame(sw, sh, rf / (SH_RF - 1), sl / (SH_SL - 1) * 2 - 1, hue,
-                                    fill=0.06 + 0.94 * fill_i / (SH_FILL - 1), top=4, bottom=4)
-        comps.append(view(skin, "%s_shape.png" % tag, A.strip(shape, ns, sw, sh), ns, 42, y + 48, "%s_shape" % tag))
-        bw = int((LEFT_W - 24 - 8) / 3)
-        xs = [36 + i * (bw + 4) for i in range(3)]
-        comps += chip_buttons(skin, "%s_dest" % tag, "%s_dest" % tag, ["FREQ", "RES", "DRIVE"], xs, y + 82, bw, 18, hue,
-                              size=9, radius=5)
-    # knobs
-    for r, y in enumerate(RPL_ROWS):
-        name, hue, panels = RPL_PANELS[r]
-        for i, (lab, key, sub, bip) in enumerate(panels):
-            bx = KX0 + i * (KW + 10)
-            file = "knob_rpl_%d_%s.png" % (r, "bip" if bip else "uni")
-            img = skin.images.get(file) or A.knob_strip(22, hue, bip, KF)
-            comps.append(knob(skin, file, img, 127, bx + 44, y + 59, key))
-            comps.append(value_label(skin, bx + 86, y + 57, KW - 160, 28, key, 17, A.CREAM, "left verticallyCentred"))
-    q = [(KX0 - 6, y + 8, 1262 - KX0 + 6, 95) for y in RPL_ROWS]
-    tab(skin, "FLTR", 1, comps, q)
+        cw = int((bw - 24 - 8) / 3)
+        for k, lab in enumerate(RPL_DESTS):
+            xx = bx + 12 + (k % 3) * (cw + 4)
+            yy = y + 64 + (k // 3) * 32
+            on = A.chip(cw, 28, lab, True, hue, size=10, radius=7)
+            off = A.chip(cw, 28, lab, False, hue, size=10, radius=7)
+            comps.append(button(skin, "%s_d%d_on.png" % (tag, k), on, "%s_d%d_off.png" % (tag, k), off, k,
+                                len(RPL_DESTS), xx, yy, "%s_dest" % tag))
+    comps += page_knobs(skin, RPL_PANELS, "rpl")
+    tab(skin, "FLTR", 1, comps, page_qbounds())
 
 
 # ============================================================ GRAIN
@@ -1659,156 +1715,71 @@ GRN_PANELS = [
 GRN_HEADER = [("FREEZE", "grn_freeze", ["OFF", "ON"], 52), ("GRAIN", "grn_on", ["BYPASS", "ON"], 80)]
 
 
-def grn_quality_marks(d, quality):
-    """What GRAIN's quality changes on the page: the buffer length, and the time axis."""
-    A.text(d, (GRN_CLOUD[2] - 16, GRN_CLOUD[1] + 16), "%s  ·  BUFFER %.1f S" % (GRN_QUALITY[quality], GRN_BUFFER_S[quality]),
-           A.F("SemiBold", 10), A.hexc(A.GRN_HUE), "rm", spacing=1.5)
-    gx, gy, gw, gh = GRN_GRAPH
-    secs = GRN_BUFFER_S[quality]
-    step = 1 if secs < 7 else 2 if secs < 13 else 4
-    k = 0
-    while k <= secs:
-        X = gx + gw - 4 - (gw - 8) * k / secs
-        d.line([(X * A.S, gy * A.S), (X * A.S, (gy + gh) * A.S)], fill=A.hexc("#181C21"), width=A.S)
-        A.text(d, (X, gy + gh + 12), "NOW" if k == 0 else "-%d s" % k, A.F("SemiBold", 9),
-               A.hexc(A.GRN_HUE) if k == 0 else A.INK_FAINT, "mm")
-        k += step
+def grn_left(img, d, r, x, y, w, h):
+    panel_bg(d, x, y, w, h)
+    if r == 0:
+        A.text(d, (x + 16, y + 24), "SEED", A.F("SemiBold", 13), A.INK, "lm", spacing=2)
+        A.text(d, (x + 16, y + 44), "WHAT FIRES GRAINS", A.F("SemiBold", 9), A.INK_FAINT, "lm", spacing=1.4)
+    elif r == 1:
+        A.text(d, (x + 16, y + 26), "RANDOMISE", A.F("SemiBold", 13), A.hexc(A.GRN_RND_HUE), "lm", spacing=2)
+        for k, line in enumerate(["HOW FAR EACH GRAIN", "WANDERS FROM ITS KNOB.", "RIGHT OF NOON: EVERY GRAIN",
+                                  "LEFT OF NOON: SOME GRAINS"]):
+            A.text(d, (x + 16, y + 54 + k * 17), line, A.F("SemiBold", 9), A.INK_DIM if k < 2 else A.INK_FAINT, "lm",
+                   spacing=1.2)
+    else:
+        A.text(d, (x + 16, y + 26), "DENSITY AT NOON", A.F("SemiBold", 11), A.INK_DIM, "lm", spacing=1.5)
+        A.text(d, (x + 16, y + 48), "ONE GRAIN PER SEED", A.F("SemiBold", 9), A.INK_FAINT, "lm", spacing=1.4)
+        A.text(d, (x + 16, y + 92), "REVERB IS THE SAME", A.F("SemiBold", 9), A.INK_FAINT, "lm", spacing=1.4)
+        A.text(d, (x + 16, y + 108), "KNOB AS MOSC'S", A.F("SemiBold", 9), A.INK_FAINT, "lm", spacing=1.4)
 
 
-def grn_quality_overlay(quality):
-    """grn_quality_marks on their own, cropped to the cloud box (one small picture per quality)."""
-    img = A.canvas(W, H)
-    grn_quality_marks(ImageDraw.Draw(img), quality)
-    gx, gy, gw, gh = GRN_GRAPH
-    box = (int(GRN_CLOUD[0]), int(GRN_CLOUD[1]), int(GRN_CLOUD[2]), int(gy + gh + 22))
-    return A.finish(img).crop(box), box
-
-
-def grn_background(quality=None):
+def grn_background():
     img = A.canvas(W, H, A.BG)
     A.vignette(img, A.GRN_HUE, W, H)
     d = ImageDraw.Draw(img)
     header(img, d)
     for label, key, opts, w, x0 in right_groups(GRN_HEADER):
         A.text(d, (x0 - 10, 28), label, A.F("SemiBold", 11), A.INK_DIM, "rm", spacing=2)
-    # the cloud: the buffer's waveform, its time axis (the quality sets how long it is)
-    A.rrect(d, GRN_CLOUD, 16, fill=A.DISPLAY, outline=A.LINE)
-    A.text(d, (GRN_CLOUD[0] + 16, GRN_CLOUD[1] + 16), "GRAIN CLOUD", A.F("SemiBold", 11), A.INK_DIM, "lm", spacing=2)
-    gx, gy, gw, gh = GRN_GRAPH
-    mid = gy + gh / 2 + 4
-    import numpy as np
-    rng = np.random.default_rng(3)
-    n = 640
-    env = np.abs(np.sin(np.linspace(0, 9.5, n))) ** 2 * 0.8 + 0.2
-    amp = env * (0.4 + 0.6 * rng.random(n))
-    for i in range(n):
-        X = gx + gw * i / (n - 1)
-        a = amp[i] * 24
-        d.line([(X * A.S, (mid - a) * A.S), (X * A.S, (mid + a) * A.S)], fill=A.hexc("#20252D"), width=A.S)
-    if quality is not None:
-        grn_quality_marks(d, quality)
-    for st, lab in [(24, "+24"), (12, "+12"), (0, "0"), (-12, "-12"), (-24, "-24")]:
-        Y = mid - st / 24 * (gh / 2 - 14)
-        A.text(d, (gx - 10, Y), lab, A.F("SemiBold", 9), A.INK_FAINT, "rm")
-    A.text(d, (gx - 10, gy + 2), "ST", A.F("SemiBold", 8), A.INK_FAINT, "rm", spacing=1)
-    X = gx + gw - 4
-    d.line([(X * A.S, gy * A.S), (X * A.S, (gy + gh) * A.S)], fill=A.hexc(A.GRN_HUE, 200), width=2 * A.S)
-    # signal chain
-    box = (1090, 58, 1256, 272)
-    A.rrect(d, box, 12, fill=A.hexc("#111418"), outline=A.LINE)
-    A.text(d, (box[0] + 14, box[1] + 18), "SIGNAL CHAIN", A.F("SemiBold", 11), A.INK_DIM, "lm", spacing=2)
-    stages = [("MOSC", "#57D98A", False), ("FLTR", A.FILT_HUE, False),
-              ("GRAIN", A.GRN_HUE, True), ("REVERB", A.INK_DIM_HEX, False), ("OUT", A.CREAM, False)]
-    top, bot = box[1] + 36, box[3] - 12
-    hgt = (bot - top - 4 * 6) / 5
-    cx = (box[0] + box[2]) / 2
-    for i, (nm, hue, lit) in enumerate(stages):
-        yy = top + i * (hgt + 6)
-        A.rrect(d, (box[0] + 14, yy, box[2] - 14, yy + hgt), 7, fill=A.hexc(hue) if lit else A.hexc("#0F1215"),
-                outline=None if lit else A.LINE)
-        A.text(d, (cx, yy + hgt / 2), nm, A.F("SemiBold", 11), A.BG if lit else A.hexc(hue), "mm", spacing=2)
-        if i < len(stages) - 1:
-            ay = yy + hgt + 3
-            d.polygon([((cx - 4) * A.S, (ay - 2) * A.S), ((cx + 4) * A.S, (ay - 2) * A.S), (cx * A.S, (ay + 3) * A.S)],
-                      fill=A.INK_FAINT)
-    # rows
-    for r, y in enumerate(GRN_ROWS):
-        name, hue, panels = GRN_PANELS[r]
-        A.text(d, (26, y + 4), name, A.F("SemiBold", 10), A.hexc(hue), "lm", spacing=2)
-        A.rrect(d, (24, y + 14, 24 + LEFT_W, y + 106), 12, fill=A.PANEL, outline=A.LINE)
-        if r == 0:
-            A.text(d, (38, y + 32), "SEED", A.F("SemiBold", 11), A.INK_DIM, "lm", spacing=2)
-            A.text(d, (24 + LEFT_W - 14, y + 32), "WHAT FIRES GRAINS", A.F("Regular", 9), A.INK_FAINT, "rm", spacing=1)
-            A.text(d, (38, y + 94), "DENSITY AT NOON: ONE GRAIN PER SEED", A.F("Regular", 8), A.INK_FAINT, "lm", spacing=0.5)
-        elif r == 1:
-            A.text(d, (38, y + 32), "RANDOMISE", A.F("SemiBold", 11), A.hexc(A.GRN_RND_HUE), "lm", spacing=2)
-            lines = ["HOW MUCH EACH GRAIN WANDERS", "FROM THE KNOB ABOVE IT.", "RIGHT OF NOON: EVERY GRAIN",
-                     "LEFT OF NOON: SOME GRAINS"]
-            for i, ln in enumerate(lines):
-                A.text(d, (38, y + 52 + i * 13), ln, A.F("Regular", 9), A.INK_DIM if i < 2 else A.INK_FAINT, "lm", spacing=1)
-        else:
-            A.text(d, (38, y + 32), "QUALITY", A.F("SemiBold", 11), A.INK_DIM, "lm", spacing=2)
-        for i, (lab, key, sub, bip) in enumerate(panels):
-            bx = KX0 + i * (KW + 10)
-            A.rrect(d, (bx, y + 14, bx + KW, y + 106), 12, fill=A.PANEL, outline=A.LINE)
-            cy = y + 60
-            A.knob_body(img, bx + 44, cy, 22)
-            d = ImageDraw.Draw(img)
-            A.text(d, (bx + 86, cy - 14), lab, A.F("SemiBold", 12), A.INK_DIM, "lm", spacing=2)
-            A.text(d, (bx + KW - 14, cy - 14), "Q%d" % (i + 1), A.F("Bold", 10), A.hexc(hue), "rm")
-            if sub:
-                A.text(d, (bx + KW - 14, cy + 13), sub, A.F("Regular", 10), A.INK_FAINT, "rm", spacing=1)
+    A.text(d, (26, 82), "QUALITY", A.F("SemiBold", 11), A.INK_DIM, "lm", spacing=2)
+    chain_text(d, 92, "GRAIN")
+    page_rows(img, d, GRN_PANELS, grn_left)
     return img
 
 
+def grn_buffer_label(q):
+    """The buffer length at quality q, top right under the header."""
+    img = A.canvas(200, 18)
+    A.text(ImageDraw.Draw(img), (200, 9), "BUFFER %.1f S" % GRN_BUFFER_S[q], A.F("SemiBold", 11), A.hexc(A.GRN_HUE),
+           "rm", spacing=1.5)
+    return A.finish(img)
+
+
 def build_grain(skin):
-    comps = []
-    comps.append(image_entry(save_bg(skin, "grn_bg.png", grn_background()), 0, 0, W, H))
+    comps = [image_entry(save_bg(skin, "grn_bg.png", grn_background()), 0, 0, W, H)]
     for q in range(4):
-        ov, box = grn_quality_overlay(q)
-        comps.append(image_entry(skin.image("grn_q_%d.png" % q, ov), box[0], box[1], ov.width, ov.height,
+        comps.append(image_entry(skin.image("grn_buf_%d.png" % q, grn_buffer_label(q)), 1056, 67, 200, 18,
                                  inval=["IndexedEnabling/%d/4/%s" % (q, P("grn_quality"))]))
     for label, key, opts, w, x0 in right_groups(GRN_HEADER):
         xs = [x0 + i * (w + 4) for i in range(len(opts))]
         comps += chip_buttons(skin, "grnh_" + key, key, opts, xs, 10, w, 36,
                               A.GRN_HUE if key == "grn_freeze" else A.CREAM, size=13, radius=8)
-    # the cloud: one strip per grain length x pitch scatter, one frame per time x time scatter
-    gx, gy, gw, gh = GRN_GRAPH
-    n = 1 + GR_T * GR_TR
-    for si in range(GR_SZ):
-        for pi in range(GR_PR):
-            def frame(f, si=si, pi=pi):
-                if f == 0:
-                    return A.grain_cloud_frame(gw, gh, 0, 0, si, 0, empty=True)
-                ti, tr = (f - 1) // GR_TR, (f - 1) % GR_TR
-                return A.grain_cloud_frame(gw, gh, ti / (GR_T - 1), tr / (GR_TR - 1), si, pi / (GR_PR - 1))
-            k = si * GR_PR + pi
-            comps.append(view(skin, "grn_cloud_%d.png" % k, A.strip(frame, n, gw, gh), n, gx, gy, "grn_cloud",
-                              inval=["IndexedEnabling/%d/%d/%s" % (k, GR_SZ * GR_PR, P("grn_strip"))]))
-    # SEED: three buttons in the first row's left slot
-    y = GRN_ROWS[0]
-    bw = int((LEFT_W - 28 - 8) / 3)
-    xs = [38 + i * (bw + 4) for i in range(3)]
-    comps += chip_buttons(skin, "grns", "grn_seed", GRN_SEED, xs, y + 46, bw, 30, A.GRN_HUE, size=10, radius=7)
-    # QUALITY: a 2 x 2 group in the third row's left slot
-    y = GRN_ROWS[2]
-    bw = int((LEFT_W - 28 - 4) / 2)
+    # QUALITY: a row of four under the header
     for i, lab in enumerate(GRN_QUALITY):
-        on = A.chip(bw, 24, lab, True, A.GRN_MIX_HUE, size=9, radius=6)
-        off = A.chip(bw, 24, lab, False, A.CREAM, size=9, radius=6)
+        on = A.chip(126, 36, lab, True, A.GRN_MIX_HUE, size=12, radius=8)
+        off = A.chip(126, 36, lab, False, A.CREAM, size=12, radius=8)
         comps.append(button(skin, "grnq_%d_on.png" % i, on, "grnq_%d_off.png" % i, off, i, 4,
-                            38 + (i % 2) * (bw + 4), y + 46 + (i // 2) * 28, "grn_quality"))
-    # knobs
-    for r, y in enumerate(GRN_ROWS):
-        name, hue, panels = GRN_PANELS[r]
-        for i, (lab, key, sub, bip) in enumerate(panels):
-            bx = KX0 + i * (KW + 10)
-            file = "knob_grn_%d_%s.png" % (r, "bip" if bip else "uni")
-            img = skin.images.get(file) or A.knob_strip(22, hue, bip, KF)
-            comps.append(knob(skin, file, img, 127, bx + 44, y + 60, key))
-            comps.append(value_label(skin, bx + 86, y + 58, KW - 100, 28, key, 17, A.CREAM, "left verticallyCentred"))
-    q = [(KX0 - 6, y + 8, 1262 - KX0 + 6, 104) for y in GRN_ROWS]
-    tab(skin, "GRAIN", 2, comps, q)
+                            110 + i * 132, 64, "grn_quality"))
+    # SEED: three buttons down the grains row's left panel
+    cols = big_columns()
+    bx, bw = cols[0]
+    y, h = ROW_BIG
+    for i, lab in enumerate(GRN_SEED):
+        on = A.chip(int(bw - 24), 32, lab, True, A.GRN_HUE, size=11, radius=8)
+        off = A.chip(int(bw - 24), 32, lab, False, A.CREAM, size=11, radius=8)
+        comps.append(button(skin, "grns_%d_on.png" % i, on, "grns_%d_off.png" % i, off, i, 3,
+                            bx + 12, y + 60 + i * 38, "grn_seed"))
+    comps += page_knobs(skin, GRN_PANELS, "grn")
+    tab(skin, "GRAIN", 2, comps, page_qbounds())
 
 
 # ============================================================ Q-Links
