@@ -92,7 +92,6 @@ def page_canvas(title, right=None, dots=None, hue=None):
             else:
                 d.ellipse([(cx - 4) * S, 26 * S, (cx + 4) * S, 34 * S], outline=A.INK_DIM, width=S)
         tx = 410
-    text(d, (tx, 30), title, 13, CREAM, "lm", 2)
     text(d, (TH_X - 12, 30), "TURING", 11, A.T_HUE, "rm", 2.5)
     return img, d
 
