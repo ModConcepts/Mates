@@ -5,7 +5,7 @@
 Mates — a Eurorack-inspired instrument for the MPC and a love-letter to Mutable Instruments, built with Akai's MPC Plugin SDK (MPC OS 3.10.1 or later).
 
 - MOSC: a macro oscillator built on Émilie Gillet's Plaits engine, playing custom builds made with Rubato Audio's Plaits Palette. Design a build in your browser or on your phone, save its configuration into Mates' Palette folder, and switch between builds instantly. The stock firmware includes a bank of models from Rings, alongside firmware features added by Rubato (e.g. such as ability to allocate the Aux to stereo or sub oscillator).
-- FLTR: a filter inspired by Mutable Instruments Ripples, with two function generators routable to its controls.
+- FLTR: Mutable Instruments Ripples v2, modelled from its circuit and checked against a simulation of its schematic, with two function generators routable to its controls.
 - GRAIN: a granular processor based on Beads.
 - ROUTE: a modulation matrix for four function generators and the Turing machine; almost every parameter is a destination.
 - FG: four function generators inspired by Make Noise Maths.
@@ -139,10 +139,12 @@ The sequence picture is a ring of the last 16 steps: marbles are pitches (X1 blu
 | 2 | Spread | X Bias | Steps | Range |
 | 3 | Déjà vu | Length | | |
 
-**FLTR**, a 4-pole filter after the oscillator, modelled on Mutable Instruments Ripples (an analog module, so this is a model written for Tings, not a port). The output chain is MOSC → FLTR → GRAIN → Reverb → out. It starts on, wide open (Freq at the top, Res and Drive at zero, Mix full), so it is clean until you turn it down; the page's header bypasses it.
+**FLTR**, a 4-pole filter after the oscillator: Mutable Instruments Ripples v2, modelled from its circuit (the netlist read from Émilie Gillet's published PCB files, v9.0). Its four poles are V2164 VCA cells into integrators; the resonance runs through an LM13700 OTA that the input goes through too, so the bass stays at any resonance and the OTA's saturation sets how it self-oscillates; the input gain stage clips softly on zeners, and the LP output passes through a second OTA VCA. The model is checked against a transistor- and op-amp-level simulation of that netlist (`tools/ripples_reference/`). The output chain is MOSC → FLTR → GRAIN → Reverb → out. It starts on, wide open (Freq at the top, Res and Drive at zero, Mix full), so it is clean until you turn it down.
 
-- **Modes**, tapped as on the module: BP2 (band-pass), LP2 and LP4 (low-pass, 12 and 24 dB/oct) and HP2 (high-pass, as on Ripples v2).
-- **Freq** (20 Hz to 20 kHz), **Res** (self-oscillates at the top), **Drive** (pushes the input into soft saturation without making it louder) and **Mix**. Key tracking (off, 50%, 100%) makes the cutoff follow the notes; **FM** brings FG B into the cutoff.
+- **BYPASS / ECO / HQ** in the header: HQ runs the circuit at 4x the sample rate (31 samples of latency), ECO at 2x (15 samples, about a third of the CPU); Mix's dry signal is delayed to match.
+
+- **Modes**: BP2 and BP4 (band-pass), LP2 and LP4 (low-pass, 12 and 24 dB/oct) and HP2 (high-pass): Ripples v2's three outputs with its 2-pole / 4-pole switch.
+- **Freq** (20 Hz to 20 kHz), **Res** (Ripples' resonance knob: it self-oscillates from about three quarters up), **Drive** (Ripples' input gain, +0 to +20 dB into its zener soft clipping; the output is scaled back so it does not get louder) and **Mix**. Key tracking (off, 50%, 100%) makes the cutoff follow the notes; **FM** brings FG B into the cutoff.
 - **FG A** and **FG B** are the page's own function generators (Rise, Fall, Slope, Depth), fired by every note, TURING's included, or free-running with LOOP. Each goes to the cutoff (FREQ), the resonance (RES), the drive (DRIVE), the FM amount (FM) or the mix (MIX).
 
 The page has no graph, so the knobs are big: the filter's four along the top (with FM beside them), FG A and FG B under. Banks, as rows:
@@ -188,7 +190,7 @@ The skin is drawn by `design/build_skin.py` (artwork in `design/skin_art.py` and
 
 `./build.sh` has to end with `0 errors`, and each run of `./build.sh test` with `Result: PASS`.
 
-The sound is in `src/mates_core.h` and `src/palette/` (the build's reader, `palette_config.cc`; the voice that hosts the slots, `palette_voice.cc`; Mates' versions of Palette's engines, `palette_engines.cc`); `src/Mates.cpp` wraps it for the MPC. The SDK compiles only the `.cpp` files directly in `src/`, so `Mates.cpp` includes the vendored Marbles and Beads sources itself, and each Plaits and Palette source has a small file of its own (`src/plaits_*.cpp`, `src/palette_*.cpp`). FLTR, GRAIN and TURING are Tings' own files (`src/tings_ripple.h`, `src/tings_grain.h`, `src/tings_marbles.h`), shared unchanged.
+The sound is in `src/mates_core.h` and `src/palette/` (the build's reader, `palette_config.cc`; the voice that hosts the slots, `palette_voice.cc`; Mates' versions of Palette's engines, `palette_engines.cc`); `src/Mates.cpp` wraps it for the MPC. The SDK compiles only the `.cpp` files directly in `src/`, so `Mates.cpp` includes the vendored Marbles and Beads sources itself, and each Plaits and Palette source has a small file of its own (`src/plaits_*.cpp`, `src/palette_*.cpp`). FLTR is `src/ripples_circuit.h`; GRAIN and TURING are Tings' own files (`src/tings_grain.h`, `src/tings_marbles.h`), shared unchanged.
 
 The builds are found and read on a thread of each instance's own (`src/palette/palette_library.cc`), never on the audio thread; the core switches between them with a short fade (`offer_config` in `mates_core.h`), and the Palette Build box's words are the plugin's text for its display values (`formatPalette` in `Mates.cpp`).
 

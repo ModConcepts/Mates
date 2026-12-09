@@ -1533,9 +1533,6 @@ def right_groups(groups):
     return list(reversed(out))
 
 
-RPL_HEADER = [("FLTR", "rpl_on", ["BYPASS", "ON"], 80), ("KEY TRACK", "rpl_key", ["OFF", "50%", "100%"], 58)]
-
-
 # The FLTR and GRAIN pages have no graphs: three rows of panels in five columns, the first
 # row with big knobs (as MOSC's), the others with mid-size knobs; the left column holds each
 # row's buttons and notes.
@@ -1640,7 +1637,11 @@ def page_qbounds():
     return [(x0, y - 6, 1262 - x0, h + 12) for y, h in rows]
 
 
-RPL_HEADER = [("FLTR", "rpl_on", ["BYPASS", "ON"], 80), ("KEY TRACK", "rpl_key", ["OFF", "50%", "100%"], 58)]
+# FLTR's switch shows BYPASS / ECO / HQ; its values are Bypass, HQ, Eco (gen_params.py rplon)
+RPL_HEADER = [("FLTR", "rpl_on", ["BYPASS", "ECO", "HQ"], 70), ("KEY TRACK", "rpl_key", ["OFF", "50%", "100%"], 58)]
+RPL_ON_ORDER = [0, 2, 1]          # value of the button at each position
+# the mode buttons, left to right, as on Ripples v2 (BP, LP, HP); values are gen_params.py rmode
+RPL_MODE_ORDER = [0, 4, 1, 2, 3]  # BP2, BP4, LP2, LP4, HP2
 RPL_DESTS = ["FREQ", "RES", "DRIVE", "FM", "MIX"]   # gen_params.py's rdest
 
 
@@ -1671,10 +1672,16 @@ def rpl_background():
 def build_riple(skin):
     comps = [image_entry(save_bg(skin, "rpl_bg.png", rpl_background()), 0, 0, W, H)]
     for label, key, opts, w, x0 in right_groups(RPL_HEADER):
-        xs = [x0 + i * (w + 4) for i in range(len(opts))]
-        comps += chip_buttons(skin, "rplh_" + key, key, opts, xs, 10, w, 36, A.CREAM, size=13, radius=8)
-    xs = [86 + i * 104 for i in range(4)]
-    comps += chip_buttons(skin, "rplm", "rpl_mode", A.RIPLE_MODES, xs, 64, 98, 36, A.FILT_HUE, size=13, radius=8)
+        pos = [x0 + i * (w + 4) for i in range(len(opts))]
+        if key == "rpl_on":   # buttons in value order, placed in display order
+            labels = [opts[RPL_ON_ORDER.index(v)] for v in range(len(opts))]
+            xs = [pos[RPL_ON_ORDER.index(v)] for v in range(len(opts))]
+        else:
+            labels, xs = opts, pos
+        comps += chip_buttons(skin, "rplh_" + key, key, labels, xs, 10, w, 36, A.CREAM, size=13, radius=8)
+    pos = [86 + i * 92 for i in range(5)]
+    xs = [pos[RPL_MODE_ORDER.index(v)] for v in range(5)]
+    comps += chip_buttons(skin, "rplm", "rpl_mode", A.RIPLE_MODES, xs, 64, 86, 36, A.FILT_HUE, size=13, radius=8)
     cols = big_columns()
     # FM, big, in the left column of the filter row
     bx, bw = cols[0]

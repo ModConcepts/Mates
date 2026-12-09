@@ -573,7 +573,7 @@ def mrb_keyboard(w, h, scale_index):
 
 # ---------------------------------------------------------------- RIPLE
 FILT_HUE, FGA_HUE, FGB_HUE = "#F2C14E", "#FF8FB1", "#7FD3FF"
-RIPLE_MODES = ["BP2", "LP2", "LP4", "HP2"]
+RIPLE_MODES = ["BP2", "LP2", "LP4", "HP2", "BP4"]   # in parameter order (gen_params.py rmode)
 F_MIN, F_MAX = 20.0, 20000.0
 DB_TOP, DB_BOT = 18.0, -36.0
 

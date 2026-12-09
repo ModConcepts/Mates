@@ -2000,9 +2000,10 @@
       "name": "Fltr",
       "options": [
         "Bypass",
-        "On"
+        "HQ",
+        "Eco"
       ],
-      "default": "On"
+      "default": "HQ"
     },
     {
       "key": "rpl_mode",
@@ -2011,7 +2012,8 @@
         "BP2",
         "LP2",
         "LP4",
-        "HP2"
+        "HP2",
+        "BP4"
       ],
       "default": "LP4"
     },

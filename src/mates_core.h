@@ -6,8 +6,8 @@
  * Plaits Palette build (src/palette: the build's slots, chord tables and wave lines, read
  * from its configuration file, and Mates' own versions of Palette's non-stock engines): up to
  * four voices, each with Plaits' trigger, decay envelope and low-pass gate. Everything after
- * it is Tings': four AD function generators routed by ROUTE to any knob, FLTR (a
- * Ripples-style filter, tings_ripple.h, with two function generators of its own), GRAIN
+ * it is Tings': four AD function generators routed by ROUTE to any knob, FLTR (Ripples v2
+ * modelled from its circuit, ripples_circuit.h, with two function generators of its own), GRAIN
  * (Beads' granular processor, tings_grain.h), Beads' reverb, and TURING (Marbles' random
  * engine, tings_marbles.h) playing the notes. The output chain is MOSC -> FLTR -> GRAIN ->
  * reverb.
@@ -31,7 +31,7 @@
 #include "beads/dsp/limiter.h"
 #include "tings_marbles.h"
 #include <string.h>
-#include "tings_ripple.h"
+#include "ripples_circuit.h"
 #include "tings_grain.h"
 
 #include <math.h>
@@ -153,7 +153,9 @@ struct Core {
     uint8_t mrb_hit[16];    /* 1: triggered, 2: stepped without a trigger, 0: empty */
     int mrb_pos;            /* the newest step in the ring, -1 before the first */
     /* RIPLE state */
-    Riple riple[2];         /* left and right */
+    mates::RipplesCircuit riple[2];   /* left and right */
+    float rpl_dry[2][32];   /* the dry signal, delayed by the filter's latency for MIX */
+    int rpl_dpos;
     Mod rfg[2];             /* its function generators, A and B */
     float sm_rpl_drive, sm_rpl_mix;
     beads::Limiter pre_verb_limiter;  /* as in Beads: before its reverb, and on its output */
@@ -424,8 +426,8 @@ inline int format_display(int i, float v, float partner, char *buf, int n) {
         else snprintf(buf, (size_t)n, "%.0f Hz", hz);
         return 1;
     }
-    if (i == P_RPL_DRIVE) {
-        snprintf(buf, (size_t)n, "+%.0f dB", 20.f * log10f(1.f + 7.f * clampf(v, 0.f, 1.f)));
+    if (i == P_RPL_DRIVE) {   /* the input gain stage: 0.3 to 3, so +0 to +20 dB into the zeners */
+        snprintf(buf, (size_t)n, "+%d dB", (int)lroundf(20.f * clampf(v, 0.f, 1.f)));
         return 1;
     }
     if (i == P_RPL_RES || i == P_RPL_MIX) {
@@ -1446,10 +1448,14 @@ inline void run_block(Core *t) {
 
     /* RIPLE: its generators move the cutoff (in octaves), the resonance, the drive, the FM
      * amount or the mix; FM is generator B into the cutoff; key tracking follows the note. */
-    const int rpl_on = t->p[P_RPL_ON] > 0.5f;
-    const int rpl_mode = clampi((int)lroundf(t->p[P_RPL_MODE]), 0, 3);
-    float rpl_drive = 1.f, rpl_mix = 0.f;
+    /* rpl_on: 0 Bypass, 1 HQ, 2 Eco (HQ second so projects saved with "On" open in HQ) */
+    const int rpl_state = clampi((int)lroundf(t->p[P_RPL_ON]), 0, 2);
+    const int rpl_on = rpl_state > 0;
+    const int rpl_mode = clampi((int)lroundf(t->p[P_RPL_MODE]), 0, 4);
+    float rpl_mix = 0.f;
     if (rpl_on) {
+        t->riple[0].set_quality(rpl_state == 1);
+        t->riple[1].set_quality(rpl_state == 1);
         advance_rfg(t, 0, dt);
         advance_rfg(t, 1, dt);
         float oct = 9.9658f * clampf(t->p[P_RPL_FREQ], 0.f, 1.f);
@@ -1471,17 +1477,25 @@ inline void run_block(Core *t) {
         oct += 0.5f * (float)key * (t->cur_note - 60.f) / 12.f;
         float hz = 20.f * exp2f(oct);
         res = clampf(res, 0.f, 1.f);
-        t->riple[0].set(hz, res, BLOCK);
-        t->riple[1].set(hz, res, BLOCK);
-        rpl_drive = 1.f + 7.f * clampf(drv, 0.f, 1.f);
+        drv = clampf(drv, 0.f, 1.f);
+        t->riple[0].set(hz, res, drv, BLOCK);
+        t->riple[1].set(hz, res, drv, BLOCK);
         rpl_mix = clampf(mix, 0.f, 1.f);
     }
     for (int i = 0; i < BLOCK; i++) {
         float l = out[i] * g;
         float r = aux[i] * g;
         if (rpl_on) {
-            l += (t->riple[0].process(l, rpl_drive, rpl_mode) - l) * rpl_mix;
-            r += (t->riple[1].process(r, rpl_drive, rpl_mode) - r) * rpl_mix;
+            /* the filter is LATENCY samples late (oversampling); MIX blends it with the dry
+             * signal delayed to match, so the blend does not comb */
+            const int lat = t->riple[0].latency();
+            const int w = t->rpl_dpos, rd = (w - lat) & 31;
+            t->rpl_dry[0][w] = l;
+            t->rpl_dry[1][w] = r;
+            t->rpl_dpos = (w + 1) & 31;
+            const float dl = t->rpl_dry[0][rd], dr = t->rpl_dry[1][rd];
+            l = dl + (t->riple[0].process(l, rpl_mode) - dl) * rpl_mix;
+            r = dr + (t->riple[1].process(r, rpl_mode) - dr) * rpl_mix;
         }
         frames[i].l = l;
         frames[i].r = r;
@@ -1709,6 +1723,9 @@ inline void reset(Core *t) {
     t->grain->Init(SR);
     t->riple[0].init(SR);
     t->riple[1].init(SR);
+    for (int c = 0; c < 2; c++)
+        for (int i = 0; i < 32; i++) t->rpl_dry[c][i] = 0.f;
+    t->rpl_dpos = 0;
     t->pre_verb_limiter.Init(1.0f / (SR * 4.0f), 0.9f);  /* Beads' own settings */
     t->out_limiter.Init(1.0f / (SR * 6.0f), 0.9f);
     t->mrb_root = 48.f;

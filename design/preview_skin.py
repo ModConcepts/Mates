@@ -286,7 +286,7 @@ def display_text_base(key, v):
         hz = 20 * 1000 ** x
         return "%.1f kHz" % (hz / 1000) if hz >= 1000 else "%d Hz" % hz
     if key == "rpl_drive":
-        return "+%d dB" % round(20 * math.log10(1 + 7 * x))
+        return "+%d dB" % round(20 * x)
     if key == "mrb_rate":
         semis = x * 120 - 60
         return ("%.1f Hz" % (2 * 2 ** (semis / 12))) if v["mrb_clock"] > 0.5 else "x1 (1/8)"

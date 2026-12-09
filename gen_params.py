@@ -46,7 +46,8 @@ OPTS = {
     "mscale": ["Major", "Minor", "Penta", "Pelog", "Bhairav", "Shri"],
     "mrange": ["2 Oct", "5 Oct", "10 Oct"],
     "bypass": ["Bypass", "On"],
-    "rmode": ["BP2", "LP2", "LP4", "HP2"],
+    "rmode": ["BP2", "LP2", "LP4", "HP2", "BP4"],   # BP4 appended: saved modes keep their values
+    "rplon": ["Bypass", "HQ", "Eco"],               # HQ second: projects saved with "On" open in HQ
     "rkey": ["Off", "50%", "100%"],
     # FG A / FG B into the filter: FM (the FM knob's amount) and Mix added after the first three,
     # so older projects keep theirs
@@ -251,7 +252,7 @@ for key in MRB_DISPLAY:
 # ---- 1.4: FLTR (was RIPLE), a Ripples-style 4-pole filter after the resonator, with its own two
 # function generators. Bypassed by default, so older projects sound as they did.
 PARAMS += [
-    ("rpl_on", "Fltr", "opt", "bypass", "On"),
+    ("rpl_on", "Fltr", "opt", "rplon", "HQ"),
     ("rpl_mode", "Fltr Mode", "opt", "rmode", "LP4"),
     ("rpl_freq", "Fltr Freq", "float", (0, 1, 1.0)),     # starts wide open, flat and clean
     ("rpl_res", "Fltr Res", "float", (0, 1, 0.0)),
