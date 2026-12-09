@@ -93,9 +93,26 @@ def page_canvas(title, right=None, dots=None, hue=None):
                 d.ellipse([(cx - 4) * S, 26 * S, (cx + 4) * S, 34 * S], outline=A.INK_DIM, width=S)
         tx = 410
     text(d, (tx, 30), title, 13, CREAM, "lm", 2)
-    if right:
-        text(d, (1256, 30), right, 10, FAINT, "rm", 1.2)
+    text(d, (TH_X - 12, 30), "TURING", 11, A.T_HUE, "rm", 2.5)
     return img, d
+
+
+TH_X, TH_Y, TH_W, TH_H = 1046, 14, 212, 32   # TURING's Off / Note / Mod, in every page's header
+
+
+def turing_header(skin):
+    return chips(skin, "hdr_mrb_on", "mrb_on", ["OFF", "NOTE", "MOD"], TH_X, TH_Y, TH_W, TH_H, A.T_HUE, 11, gap=4)
+
+
+def tab(skin, name, fn_key, comps, qbounds, sub=0):
+    """Every page: TURING's switch in the header (hidden, like the page, under a picker)."""
+    hdr = turing_header(skin)
+    closed = {("MOSC", 0): B.MPICK_CLOSED, ("FG", 1): B.PICK_CLOSED, ("TURING", 1): B.XPICK_CLOSED}.get((name, sub))
+    if closed:
+        for c in hdr:
+            c["bounds"]["additionalInvalidatingHandles"].append(closed)
+    comps[1:1] = hdr
+    B.tab(skin, name, fn_key, comps, qbounds, sub=sub)
 
 
 def display_box(d, x, y, w, h, outline=CARD_LINE):
@@ -368,7 +385,7 @@ def build_mosc(skin):
         c["bounds"]["additionalInvalidatingHandles"].append(B.MPICK_CLOSED)
     comps += B.model_picker(skin)
     q = [(OSC_X + 6, KNOB_Y - 56, OSC_W - 12, 136), (OSC_X + 6, SMALL_Y - 42, OSC_W - 12, 112)]
-    B.tab(skin, "MOSC", 0, comps, q)
+    tab(skin, "MOSC", 0, comps, q)
 
 
 # ---- MOSC page 2: the low-pass gate, the envelope, the voice, Palette's options
@@ -380,7 +397,7 @@ LPG_DISP = (42, 124, 380, 110)
 
 
 def mosc_set_bg():
-    img, d = page_canvas("MOSC · LOW-PASS GATE · ENVELOPE · VOICE · OPTIONS", "PRESS MOSC AGAIN: THE OSCILLATOR", 1)
+    img, d = page_canvas("MOSC · LPG · ENVELOPE · VOICE · OPTIONS", "PRESS MOSC AGAIN: THE OSCILLATOR", 1)
     d = module_bg(img, LPG_X, LPG_W, "LOW-PASS GATE", "PER VOICE", MGREEN)
     x, y, w, h = LPG_DISP
     display_box(d, x, y, w, h)
@@ -436,7 +453,7 @@ def build_mosc_set(skin):
     comps += chips(skin, "hold", "hold", ["OFF", "S&H"], OPT_X + 18, MOD_Y + 358, ow, 28, CREAM, 10)
     comps += chips(skin, "atten", "atten", ["STOCK", "DRIFT", "STEP"], OPT_X + 18, MOD_Y + 428, ow, 28, CREAM, 10)
     q = [(LPG_X + 6, 254, LPG_W - 12, 330), (ENV_X + 6, MOD_Y + 108, ENV_W - 12, 380), (OPT_X + 6, MOD_Y + 76, OPT_W - 12, 72)]
-    B.tab(skin, "MOSC", 0, comps, q, sub=1)
+    tab(skin, "MOSC", 0, comps, q, sub=1)
 
 
 # ====================================================================== FLTR
@@ -529,7 +546,7 @@ def build_riple(skin):
     comps += chips(skin, "vcash", "rpl_view", ["AD", "HOLD WHILE HELD"], V_X + 20, 522, V_W - 40, 32, A.FGB_HUE, 11)
     q = [(F_X + 6, F_KNOB_Y - 58, F_W - 12, 136), (FA_X + 6, FG_KY[0] - 54, FA_W - 12, 282),
          (V_X + 6, FG_KY[0] - 54, V_W - 12, 282)]
-    B.tab(skin, "FLTR", 1, comps, q)
+    tab(skin, "FLTR", 1, comps, q)
 
 
 # ====================================================================== GRAIN
@@ -598,7 +615,7 @@ def build_grain(skin):
         comps += row_knob(skin, x, w, G_ROW0 + k * G_ROWD, key, MH, bip)
     q = [(GC[0][0] - 8, MOD_Y + 186, GC[0][1] + 16, 320), (GC[1][0] - 8, G_ROW0 - 34, GC[1][1] + 16, 4 * G_ROWD - 18),
          (GC[2][0] - 8, G_ROW0 - 34, GC[2][1] + 16, 4 * G_ROWD - 18)]
-    B.tab(skin, "GRAIN", 2, comps, q)
+    tab(skin, "GRAIN", 2, comps, q)
 
 
 # ====================================================================== TURING
@@ -638,8 +655,7 @@ def mrb_bg():
             A.rrect(d, (cx - CW * 0.3, (ty0 + ty1) / 2 - 1, cx + CW * 0.3, (ty0 + ty1) / 2 + 1), 1, fill=A.hexc("#1E2329"))
     A.rrect(d, (x, 404, x + w, 482), 10, fill=A.hexc(DISPLAY_FILL), outline=A.hexc(CARD_LINE))
     text(d, (DIST[0], 414), "DISTRIBUTION", 9, FAINT, "ls", 1.8)
-    text(d, (SQ_X + 28, 509), "PLAY", 10, FAINT, "lm", 1.5)
-    text(d, (SQ_X + 28, 545), "CLOCK", 10, FAINT, "lm", 1.5)
+    text(d, (SQ_X + 28, 527), "CLOCK", 10, FAINT, "lm", 1.5)
     d = module_bg(img, T_X, T_W, "t", "TRIGGERS", T)
     text(d, (T_X + 24, MOD_Y + 141), "RANGE", 9, FAINT, "lm", 1.5)
     for k, (lab, sub) in enumerate([("RATE", None), ("BIAS", "HOW OFTEN"), ("JITTER", None), ("GATE", "NOTE LENGTH")]):
@@ -714,8 +730,7 @@ def build_mrbles(skin):
         file = skin.image("mrb_keys_%d.png" % i, A.finish(A.mrb_keyboard(KEYS[2], KEYS[3], i)))
         comps.append(B.image_entry(file, KEYS[0], KEYS[1], KEYS[2], KEYS[3],
                                    inval=["IndexedEnabling/%d/6/%s" % (i, B.P("mrb_scale"))]))
-    comps += chips(skin, "mrbh_mrb_on", "mrb_on", ["OFF", "NOTE", "MOD"], SQ_X + 90, 494, SQ_W - 108, 30, CREAM, 11)
-    comps += chips(skin, "mrbh_mrb_clock", "mrb_clock", ["MPC", "FREE"], SQ_X + 90, 530, SQ_W - 108, 30, CREAM, 11)
+    comps += chips(skin, "mrbh_mrb_clock", "mrb_clock", ["MPC", "FREE"], SQ_X + 90, 512, SQ_W - 108, 30, CREAM, 11)
     cw = T_W - 32
     modes = ["COIN", "CLUSTERS", "DRUMS", "DIVIDE", "3 STATES", "MARKOV"]
     bw = (cw - 12) / 3
@@ -741,7 +756,7 @@ def build_mrbles(skin):
         comps.append(toggle_chip(skin, key, lab, DV_X + 16, MOD_Y + 404 + i * 54, DV_W - 32, 42, hue, key, 13))
     q = [(T_X + 6, MT_ROW0 - 34, T_W - 12, 4 * MT_ROWD - 8), (X_X + 6, MT_ROW0 - 34, X_W - 12, 4 * MT_ROWD - 8),
          (DV_X + 6, MOD_Y + 92, DV_W - 12, 296)]
-    B.tab(skin, "TURING", 3, comps, q)
+    tab(skin, "TURING", 3, comps, q)
 
 
 # ---- TURING page 2: the X slots
@@ -810,7 +825,7 @@ def build_route_x(skin):
         c["bounds"]["additionalInvalidatingHandles"].append(B.XPICK_CLOSED)
     comps += B.route_pickers(skin, xslots=True)
     q = [(22, XS_KY - 60, 1236, 150)]
-    B.tab(skin, "TURING", 3, comps, q, sub=1)
+    tab(skin, "TURING", 3, comps, q, sub=1)
 
 
 # ====================================================================== FG
@@ -819,7 +834,7 @@ FG_ROW0, FG_ROWD = MOD_Y + 248, 74
 
 def fg_bg():
     img, d = page_canvas("FG · FUNCTION GENERATORS", None, 0)
-    text(d, (1128, 30), "LIVE VIEW", 11, DIM, "rm", 2)
+    text(d, (800, 30), "LIVE VIEW", 11, DIM, "rm", 2)
     for g in range(4):
         x, w = mod_x(4, g)
         hue = A.FG_HUES[g]
@@ -833,7 +848,10 @@ def fg_bg():
 
 
 def build_fg(skin):
-    comps = [B.image_entry(B.save_bg(skin, "fg_bg.png", fg_bg()), 0, 0, W, H), B.live_toggle(skin)]
+    on = A.chip(96, 32, "ON", True, CREAM, size=12, radius=8)
+    off = A.chip(96, 32, "OFF", False, CREAM, size=12, radius=8)
+    comps = [B.image_entry(B.save_bg(skin, "fg_bg.png", fg_bg()), 0, 0, W, H),
+             B.toggle(skin, "live_on.png", on, "live_off.png", off, 812, 14, "live_view")]
     for g in range(4):
         x, w = mod_x(4, g)
         n, hue = g + 1, A.FG_HUES[g]
@@ -850,7 +868,7 @@ def build_fg(skin):
         for k, (key, bip) in enumerate([("attack", False), ("decay", False), ("slope", True), ("rate", False)]):
             comps += row_knob(skin, x, w, FG_ROW0 + k * FG_ROWD, "s%d_%s" % (n, key), hue, bip)
     q = [(mod_x(4, g)[0] + 4, FG_ROW0 - 34, mod_x(4, g)[1] - 8, 4 * FG_ROWD - 4) for g in range(4)]
-    B.tab(skin, "FG", 4, comps, q)
+    tab(skin, "FG", 4, comps, q)
 
 
 # ---- FG page 2: the routing
@@ -880,4 +898,4 @@ def build_route(skin):
         c["bounds"]["additionalInvalidatingHandles"].append(B.PICK_CLOSED)
     comps += B.route_pickers(skin)
     q = [(mod_x(4, g)[0] + 4, FG_ROW0 - 34, mod_x(4, g)[1] - 8, 4 * FG_ROWD - 4) for g in range(4)]
-    B.tab(skin, "FG", 4, comps, q, sub=1)
+    tab(skin, "FG", 4, comps, q, sub=1)
