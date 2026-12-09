@@ -261,7 +261,11 @@ void Voice::Render(const Patch& patch, const Modulations& modulations,
   if (stereo) aux_gain = out_gain;   // a pair: both sides alike
 
   const bool lpg_bypass = already_enveloped || (!modulations.level_patched && !modulations.trigger_patched);
-  if (!lpg_bypass) {
+  // Mates: the suboscillator has no envelope of its own, so it always goes through the
+  // low-pass gate, even behind an engine that shapes its own decay (drums, modal, Rings).
+  const bool sub_gated = settings.aux_mode == AUX_SUB &&
+      (modulations.level_patched || modulations.trigger_patched);
+  if (!lpg_bypass || sub_gated) {
     const float hf = patch.lpg_colour;
     const float decay_tail = (20.0f * kBlockSize) / kSampleRate *
         SemitonesToRatio(-72.0f * patch.decay + 12.0f * hf) - short_decay;
@@ -313,7 +317,7 @@ void Voice::Render(const Patch& patch, const Modulations& modulations,
       g = 1.0f;
     }
     g *= settings.velocity_gain;
-    if (!lpg_bypass) {
+    if (!lpg_bypass || (ch == 1 && sub_gated)) {
       lpg_[ch].Process(g * lpg_envelope_.gain(), lpg_envelope_.frequency(),
                        lpg_envelope_.hf_bleed(), buffers[ch], size);
     } else {

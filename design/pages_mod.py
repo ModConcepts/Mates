@@ -191,19 +191,19 @@ def mod_x(n, i, x0=22, x1=1258, gap=18):
 
 
 # ====================================================================== MOSC
-OSC_X, OSC_W = 22, 600
-INFO_X, INFO_W = 640, 300
+OSC_X, OSC_W = 22, 918
 BLD_X, BLD_W = 958, 300
-DISP = (42, 124, 560, 150)                 # Macro Osc's display box
-LEDS = (52, 129, 40, 140)
-NAME = (100, 136, 180, 62)
-SLOTL = (100, 204, 180, 18)
-WAVE = (292, 132, 296, 132)
-BANK_Y, BANK_H = 290, 34
-BANK_X0, BANK_W, ALL_W = 42, 462, 90
-KNOB_Y, KNOB_X0, KNOB_DX = 380, 106, 144
-SMALL_Y = 526
-INFO_Y0, INFO_DY = 96, 84                  # rows of 'on this engine' (from MOD_Y)
+DISP = (42, 124, 878, 126)                 # Macro Osc's display box
+LEDS = (52, 127, 40, 122)
+NAME = (100, 134, 180, 56)
+SLOTL = (100, 194, 180, 18)
+WAVE = (292, 132, 360, 108)
+AUXI = (668, 132, 240, 108)                # what AUX carries on this engine (in the display)
+BANK_Y, BANK_H = 262, 34
+BANK_X0, BANK_W, ALL_W = 42, 780, 90
+KNOB_Y, KNOB_X0, KNOB_DX = 386, 166, 210
+SMALL_Y = 548
+FN_W, FN_H = 200, 18                       # what a knob does on this engine, under its name
 ROW_Y0, ROW_DY, ROW_H = 248, 32, 28        # the builds list
 REL_Y = 512
 
@@ -214,17 +214,42 @@ def bank_layout(n):
     return [(BANK_X0 + b * (cw + gap), int(cw)) for b in range(n)]
 
 
-def info_frame(e, w, h, first=0, n=5):
-    """'On this engine' as cards: what each knob does here, and AUX (the cards are the module's).
-    Cards first..first+n-1 (the strip is split in two to stay under the MPC's image height)."""
+def fn_frame(e, k, w, h):
+    """What knob k (HARMONICS, TIMBRE, MORPH, TWIST) does on engine e, one line."""
+    img = A.canvas(w, h)
+    v = M.ENGINES[e][2][k]
+    text(ImageDraw.Draw(img), (w / 2, h / 2), v.upper(), 11, CREAM if v != "-" else FAINT, "mm", 0.8, "Bold")
+    return img
+
+
+def aux_frame(e, w, h):
+    """What AUX carries on engine e, in the display."""
     img = A.canvas(w, h)
     d = ImageDraw.Draw(img)
-    name, _, rows, aux = M.ENGINES[e]
-    for i, (k, v) in enumerate((list(zip(M.KNOBS, rows)) + [("AUX", aux)])[first:first + n]):
-        y = i * INFO_DY + 22
-        text(d, (14, y), k, 9, M.AUX_HUE if k == "AUX" else FAINT, "ls", 2)
-        text(d, (14, y + 24), v.upper(), 12, CREAM if v != "-" else FAINT, "ls", 0.8, "Bold")
+    v = M.ENGINES[e][3].upper()
+    words, lines = v.split(), [""]
+    for wd in words:
+        if len(lines[-1]) + len(wd) + 1 > 20 and lines[-1]:
+            lines.append(wd)
+        else:
+            lines[-1] = (lines[-1] + " " + wd).strip()
+    for i, t in enumerate(lines[:2]):
+        text(d, (12, 52 + i * 22), t, 13, CREAM if v != "-" else FAINT, "ls", 0.8, "Bold")
     return img
+
+
+def knob_head(img, cx, cy, r, label, fn=False, q=None, col=CREAM, qside=False):
+    """A knob's name above it (with room for its function on this engine under the name)."""
+    d = ImageDraw.Draw(img)
+    text(d, (cx, cy - r - (34 if fn else 16)), label, 11, DIM, "ms", 1.8)
+    kticks(d, cx, cy, r + 4)
+    A.knob_body(img, cx, cy, r)
+    d = ImageDraw.Draw(img)
+    if q:
+        if qside:
+            qbadge(d, cx + r + 34, cy, q[0], q[1], col)
+        else:
+            qbadge(d, cx, cy + r + 42, q[0], q[1], col)
 
 
 def mosc_bg(b=0):
@@ -240,17 +265,15 @@ def mosc_bg(b=0):
     d.line([(wx * S, (wy + wh / 2) * S), ((wx + ww) * S, (wy + wh / 2) * S)], fill=A.hexc("#262B32"), width=S)
     text(d, (wx + 4, wy - 2), "OUT", 9, DIM, "ls", 1.5)
     text(d, (wx + 34, wy - 2), "AUX", 9, M.AUX_HUE, "ls", 1.5)
-    text(d, (100, 248), "TAP TO PICK A SLOT", 9, FAINT, "ls", 1.4)
-    text(d, (OSC_X + OSC_W / 2, BANK_Y - 8), "BANK", 10, FAINT, "ms", 1.5)
+    text(d, (100, 238), "TAP TO PICK A SLOT", 9, FAINT, "ls", 1.4)
+    ax, ay, aw, ah = AUXI
+    d.line([((ax - 8) * S, (ay + 4) * S), ((ax - 8) * S, (ay + ah - 4) * S)], fill=A.hexc("#1E2329"), width=S)
+    text(d, (ax + 12, ay + 16), "AUX ON THIS ENGINE", 9, M.AUX_HUE, "ls", 1.5)
     for i, lab in enumerate(["MODEL", "HARMONICS", "TIMBRE", "MORPH"]):
-        knob_bg(img, KNOB_X0 + i * KNOB_DX, KNOB_Y, 32, lab, hue, (1, i + 1))
+        knob_head(img, KNOB_X0 + i * KNOB_DX, KNOB_Y, 32, lab, True, (1, i + 1), hue)
     for i, (lab, c) in enumerate([("TWIST", hue), ("COARSE", hue), ("GRAIN D/W", A.GRN_HUE), ("REVERB", "#F2A33A")]):
-        knob_bg(img, KNOB_X0 + i * KNOB_DX, SMALL_Y, 20, lab, c, (2, i + 1))
-    # on this engine
-    d = module_bg(img, INFO_X, INFO_W, "ON THIS ENGINE", "WHAT THE KNOBS DO", CREAM)
-    for i in range(5):
-        y = MOD_Y + INFO_Y0 + i * INFO_DY
-        A.rrect(d, (INFO_X + 18, y - 22, INFO_X + INFO_W - 18, y + 50), 8, fill=A.hexc(CARD_FILL), outline=A.hexc(CARD_LINE))
+        knob_head(img, KNOB_X0 + i * KNOB_DX, SMALL_Y, 20, lab, True, (2, i + 1), c, qside=True)
+    d = ImageDraw.Draw(img)
     # build
     d = module_bg(img, BLD_X, BLD_W, "BUILD", "PLAITS PALETTE", BUILD_HUE)
     A.rrect(d, (BLD_X + 18, 124, BLD_X + BLD_W - 18, 214), 10, fill=A.hexc(DISPLAY_FILL), outline=A.hexc(BUILD_HUE))
@@ -334,18 +357,14 @@ def build_mosc(skin):
         comps.append(B.value_label(skin, cx - 68, KNOB_Y + 40, 136, 24, key, 15, CREAM))
     for i, (key, c) in enumerate([("twist", CREAM), ("coarse", CREAM), ("grn_mix", A.GRN_HUE), ("spring", "#F2A33A")]):
         comps += knob(skin, KNOB_X0 + i * KNOB_DX, SMALL_Y, 20, key, c, key == "coarse", 136, 15)
-    # on this engine: the words, and the four knobs' bars (in the bank's colour)
-    iw = INFO_W - 36
-    for part, (first, n) in enumerate([(0, 3), (3, 2)]):
-        ih = n * INFO_DY
-        comps.append(B.view(skin, "mosc_info_%d.png" % part, A.strip(lambda e, f=first, n=n: info_frame(e, iw, ih, f, n),
-                                                                       B.NE, iw, ih), B.NE,
-                            INFO_X + 18, MOD_Y + INFO_Y0 - 22 + first * INFO_DY, "mosc_engine"))
-    for b in range(5):
-        bar = A.strip(lambda i, b=b: M.bar_frame(i / 31, iw - 28, 4, M.BANKS[b][1]), 32, iw - 28, 4)
-        for i, key in enumerate(["harmonics", "timbre", "morph", "twist"]):
-            comps.append(B.view(skin, "mosc_bar_%d.png" % b, bar, 32, INFO_X + 32, MOD_Y + INFO_Y0 + i * INFO_DY + 36,
-                                key, inval=B.bank_vis(b)))
+    # on this engine: what HARMONICS, TIMBRE, MORPH and TWIST do, under their names, and AUX
+    for k in range(4):
+        cx, cy, r_ = (KNOB_X0 + (k + 1) * KNOB_DX, KNOB_Y, 32) if k < 3 else (KNOB_X0, SMALL_Y, 20)
+        comps.append(B.view(skin, "mosc_fn_%d.png" % k, A.strip(lambda e, k=k: fn_frame(e, k, FN_W, FN_H), B.NE, FN_W, FN_H),
+                            B.NE, cx - FN_W / 2, cy - r_ - 28, "mosc_engine"))
+    ax, ay, aw, ah = AUXI
+    comps.append(B.view(skin, "mosc_aux.png", A.strip(lambda e: aux_frame(e, aw, ah), B.NE, aw, ah), B.NE, ax, ay,
+                        "mosc_engine"))
     # the build: what plays, the builds found, RELOAD
     comps.append(B.view(skin, "pal_state.png", A.strip(lambda k: B.state_frame(k, 96, 20), 3, 96, 20), 3,
                         BLD_X + BLD_W - 128, 132, "pal_state"))
@@ -383,7 +402,7 @@ def build_mosc(skin):
     for c in comps[nbg:]:
         c["bounds"]["additionalInvalidatingHandles"].append(B.MPICK_CLOSED)
     comps += B.model_picker(skin)
-    q = [(OSC_X + 6, KNOB_Y - 56, OSC_W - 12, 136), (OSC_X + 6, SMALL_Y - 42, OSC_W - 12, 112)]
+    q = [(OSC_X + 6, KNOB_Y - 84, OSC_W - 12, 170), (OSC_X + 6, SMALL_Y - 70, OSC_W - 12, 128)]
     tab(skin, "MOSC", 0, comps, q)
 
 

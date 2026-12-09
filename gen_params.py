@@ -87,11 +87,11 @@ CORE = [
 
 # Per modulator, wired to frequency, structure, brightness, damping, position.
 SRC = [
-    ("AD", "Sine", 0.0, "Off", 0.14, 0.42, 0.0, 0.50, 0.0, "Off"),
-    ("AD", "Sine", 0.0, "Off", 0.14, 0.42, 0.0, 0.50, 0.0, "Off"),
-    ("AD", "Sine", 0.0, "Off", 0.14, 0.42, 0.0, 0.50, 0.0, "Off"),
-    ("AD", "Sine", 0.0, "Off", 0.14, 0.42, 0.0, 0.50, 0.0, "Off"),
-    ("AD", "Sine", 0.0, "Off", 0.14, 0.42, 0.0, 0.50, 0.0, "Off"),
+    ("AD", "Sine", 0.0, "Off", 0.0, 0.42, 0.0, 0.50, 0.0, "Off"),
+    ("AD", "Sine", 0.0, "Off", 0.0, 0.42, 0.0, 0.50, 0.0, "Off"),
+    ("AD", "Sine", 0.0, "Off", 0.0, 0.42, 0.0, 0.50, 0.0, "Off"),
+    ("AD", "Sine", 0.0, "Off", 0.0, 0.42, 0.0, 0.50, 0.0, "Off"),
+    ("AD", "Sine", 0.0, "Off", 0.0, 0.42, 0.0, 0.50, 0.0, "Off"),
 ]
 DEST_DEFAULT = ["Pitch", "Timbre", "Morph", "Fine", "Level"]   # the old per-FG routing; unused
 SRC_FIELDS = [
@@ -264,12 +264,13 @@ PARAMS += [
 ]
 # FG B is the VCA after the filter since 1.0.1: its depth is the VCA depth (0 open; negative ducks)
 # and its dest is no longer used (read once to migrate older projects).
-for tag, name, dest in (("rpa", "Fltr FGA", "Freq"), ("rpb", "VCA", "Res")):
+# 1.0.1 defaults: every rise starts at 0, FG A's depth halfway, the VCA's all the way.
+for tag, name, dest, depth in (("rpa", "Fltr FGA", "Freq", 0.5), ("rpb", "VCA", "Res", 1.0)):
     PARAMS += [
-        ("%s_attack" % tag, "%s Rise" % name, "time", 0.14),
+        ("%s_attack" % tag, "%s Rise" % name, "time", 0.0),
         ("%s_decay" % tag, "%s Fall" % name, "time", 0.42),
         ("%s_slope" % tag, "%s Slope" % name, "slope", 0.0),
-        ("%s_depth" % tag, "%s Depth" % name, "depth", 0.0),
+        ("%s_depth" % tag, "%s Depth" % name, "depth", depth),
         ("%s_loop" % tag, "%s Loop" % name, "opt", "loop", "Off"),
         ("%s_dest" % tag, "%s Dest" % name, "opt", "rdest", dest),
     ]

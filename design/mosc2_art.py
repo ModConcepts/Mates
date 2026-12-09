@@ -149,7 +149,7 @@ def slot_frame(slot, w, h):
     pos = slot % 8
     x = 9
     for i in range(8):
-        cy = 9 + i * 17
+        cy = 9 + i * min(17, (h - 18) / 7)
         d = ImageDraw.Draw(img)
         d.ellipse([(x - 6) * S, (cy - 6) * S, (x + 6) * S, (cy + 6) * S], fill=A.hexc("#0B0D10"),
                   outline=A.hexc("#2A3038"), width=S)
