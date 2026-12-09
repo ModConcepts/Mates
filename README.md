@@ -7,7 +7,7 @@ Mates — a Eurorack-inspired instrument for the MPC and a love-letter to Mutabl
 - MOSC: a macro oscillator built on Émilie Gillet's Plaits engine, playing custom builds made with Rubato Audio's Plaits Palette. Design a build in your browser or on your phone, save its configuration into Mates' Palette folder, and switch between builds instantly. The stock firmware includes a bank of models from Rings, alongside firmware features added by Rubato (e.g. such as ability to allocate the Aux to stereo or sub oscillator).
 - FLTR: Mutable Instruments Ripples v2, modelled from its circuit and checked against a simulation of its schematic, with two function generators routable to its controls.
 - GRAIN: a granular processor based on Beads.
-- ROUTE: a modulation matrix for four function generators and the Turing machine; almost every parameter is a destination.
+- ROUTING: a modulation matrix for the four function generators (FG's second page) and the Turing machine (TURING's second page); almost every parameter is a destination.
 - FG: four function generators inspired by Make Noise Maths.
 - TURING: Marbles' random sequencer adapted for the MPC, playing up to three voices or modulating anything: a generative dream.
 
@@ -73,7 +73,7 @@ Pitch bend is ±2 semitones. CC 120 and CC 123 release every note.
 
 ## Routing
 
-ROUTE has four banks, one routing slot each. A slot's destination is any Q-Link knob on any page (MOSC, its settings, FLTR, GRAIN, FG, TURING), picked from a panel; by default the slots go to Harmonics, Timbre, Morph and Twist. FG1–FG4 each reach a slot through their own depth, and the slot mixes what reaches it:
+The routing (FG's second page) has four banks, one routing slot each. A slot's destination is any Q-Link knob on any page (MOSC, its settings, FLTR, GRAIN, FG, TURING), picked from a panel; by default the slots go to Harmonics, Timbre, Morph and Twist. FG1–FG4 each reach a slot through their own depth, and the slot mixes what reaches it:
 
 - **Sum** adds the generators.
 - **Or** takes the highest and ignores negatives.
@@ -92,7 +92,7 @@ Sync is one knob. Hard left is free-running, and a note starts the rise. Turning
 
 ## The MPC screen
 
-Six function keys: MOSC, FLTR and GRAIN in signal order, then ROUTE, TURING and FG; MOSC and ROUTE have a second page (press the key again). Every page is built from blocks of four, and each block is one Q-Link bank, so on a four-knob MPC (Live III, Live II, One) the Q-Link button steps through the blocks and the MPC frames the one under your hand. Touching a control on screen jumps the Q-Links to its bank. Double-tap a knob for the large editor. Stepped settings (poly, trig, the options, mix, loop) are touch buttons.
+Five function keys: MOSC, FLTR and GRAIN in signal order, then TURING and FG; MOSC, TURING and FG have a second page (press the key again): MOSC's settings, TURING's X slots and FG's routing. Every page is built from blocks of four, and each block is one Q-Link bank, so on a four-knob MPC (Live III, Live II, One) the Q-Link button steps through the blocks and the MPC frames the one under your hand. Touching a control on screen jumps the Q-Links to its bank. Double-tap a knob for the large editor. Stepped settings (poly, trig, the options, mix, loop) are touch buttons.
 
 **MOSC**, the oscillator. Plaits' column of eight lights with the slot lit in its bank's colour, the engine's name and what it is, and its OUT (bright) and AUX (blue) waveforms at the current Timbre and Morph, drawn from Mates' own engines. Beside it, **On this engine**: what Harmonics, Timbre, Morph and Twist do on this engine, each with a bar for its knob, and what AUX carries. The bank row has a button for each of the build's banks and the Rings bank, the playing one lit: tap one to play that bank's first slot. **ALL 40 SLOTS** (or a tap on the slot display) opens the model picker, the build's slots in a column per bank (tap a slot to play it, DONE to close). The page takes the bank's colour. The Model knob's readout names the slot and engine (G1 Virtual Analog). Banks, as rows:
 
@@ -113,17 +113,17 @@ Grain D/W is the same control as DRY/WET on the GRAIN page. It starts at zero (f
 
 **FG**, the four function generators side by side, one bank each: Rise, Fall, Slope and Clock (the sync knob). Each shows its shape, a LOOP button and its EOR / EOC lights.
 
-**ROUTE**, four banks, one routing slot each: the depth of FG1, FG2, FG3 and FG4 into the bank's destination, and how they mix (Inv / Or / Sum). Each bank's destination is the big box at its top: tap it to open that bank's picker, a panel of every Q-Link knob on every page grouped by page (MOSC, SET for MOSC's second page, FLTR, GRAIN, FG and TURING), with the current pick lit and small numbers marking which banks send where. Tap a destination to send the bank there, OFF to clear it, and DONE to close. ROUTE's own depth knobs are not in the list. (How the modulation lands is under Routing, above.)
+**FG page 2, the routing** (press FG again): four banks, one routing slot each: the depth of FG1, FG2, FG3 and FG4 into the bank's destination, and how they mix (Inv / Or / Sum). Each bank's destination is the big box at its top: tap it to open that bank's picker, a panel of every Q-Link knob on every page grouped by page (MOSC, SET for MOSC's second page, FLTR, GRAIN, FG and TURING), with the current pick lit and small numbers marking which banks send where. Tap a destination to send the bank there, OFF to clear it, and DONE to close. The routing's own depth knobs are not in the list. (How the modulation lands is under Routing, above.)
 
-Press ROUTE again for its second page, **Turing X**: four slots (A–D) that send TURING's X outputs to the same destinations. Each slot has a source (X1, X2 or X3), a destination box with the same picker (letters mark which slots send where), a depth on Q1–Q4, and a shape: STEPPED holds each value until its output steps, SMOOTH glides between them. The meter shows the source now (with Live View on). A Turing X slot adds to whatever FG1–FG4 send to the same destination. X1 steps with t1, X2 with t2 (every clock) and X3 with t3; across the X Range, the slot's full depth sweeps the whole knob (MOSC Pitch: the finer pitch curve, as for the FG banks). The slots move while TURING is NOTE or MOD.
+**TURING page 2, the X slots** (press TURING again): four slots (A–D) that send TURING's X outputs to the same destinations. Each slot has a source (X1, X2 or X3), a destination box with the same picker (letters mark which slots send where), a depth on Q1–Q4, and a shape: STEPPED holds each value until its output steps, SMOOTH glides between them. The meter shows the source now (with Live View on). A Turing X slot adds to whatever FG1–FG4 send to the same destination. X1 steps with t1, X2 with t2 (every clock) and X3 with t3; across the X Range, the slot's full depth sweeps the whole knob (MOSC Pitch: the finer pitch curve, as for the FG banks). The slots move while TURING is NOTE or MOD.
 
 **Notes** (the orange button at the top of a slot's picker) makes that slot's output play MOSC instead: each trigger of its t strikes a note at its X's pitch above the root, as in NOTE mode, and the slot's depth and shape are not used. It works in both modes, so MOD with one slot on Notes is a Note + Mod set-up: say X1 plays the notes while X2 and X3 move the filter and the grains. In NOTE mode a Notes slot adds its output to those Polyphony plays. While any output plays notes, keys and pads set the root.
 
 **TURING**, Marbles' random engine playing Mates, for generative, Turing-machine-style sequences. It is Marbles' own t and X generators and quantiser, with all three trigger outputs (t1, t2, t3) and all three CV outputs (X1, X2, X3; X1 steps with t1, X2 with t2, X3 with t3). The header sets its mode:
 
 - **OFF**: keys and pads play as usual.
-- **NOTE**: TURING plays the notes, and a key or pad you play sets the root it plays above instead of sounding. How many outputs play follows Polyphony: Poly 1, t1 at X1's pitch; Poly 2, t1/X1 and t2/X2, each its own voice; Poly 4, t1/X1, t2/X2 and t3/X3 (the fourth voice lets a released note ring on). As on the module, t2 is the master clock, so it fires on every step; in Coin mode t1 and t3 share the steps between them. The outputs that are not playing still reach ROUTE's Turing X page. The legend above the sequence says which output plays which voice.
-- **MOD**: X1–X3 move ROUTE's Turing X slots, and only an output a slot sends to **Notes** plays (none, by default: then keys and pads play as usual).
+- **NOTE**: TURING plays the notes, and a key or pad you play sets the root it plays above instead of sounding. How many outputs play follows Polyphony: Poly 1, t1 at X1's pitch; Poly 2, t1/X1 and t2/X2, each its own voice; Poly 4, t1/X1, t2/X2 and t3/X3 (the fourth voice lets a released note ring on). As on the module, t2 is the master clock, so it fires on every step; in Coin mode t1 and t3 share the steps between them. The outputs that are not playing still reach TURING's X slots (its second page). The legend above the sequence says which output plays which voice.
+- **MOD**: X1–X3 move TURING's X slots (its second page), and only an output a slot sends to **Notes** plays (none, by default: then keys and pads play as usual).
 
 The controls:
 
@@ -171,7 +171,7 @@ The picture is the buffer, now at the right: where the grains read and how far T
 | 2 | Time ± | Size ± | Shape ± | Pitch ± |
 | 3 | Density | Feedback | Dry/Wet | Reverb |
 
-**Live View** (FG and ROUTE pages) makes the playheads, the EOR / EOC lights and the mix markers move with the generators, at most ten times a second. It is off by default: the pictures that follow your knobs always update, and the moving ones are an extra that asks more of the MPC's screen. Switch it off if the screen ever stutters.
+**Live View** (FG's two pages and TURING's X slots) makes the playheads, the EOR / EOC lights and the mix markers move with the generators, at most ten times a second. It is off by default: the pictures that follow your knobs always update, and the moving ones are an extra that asks more of the MPC's screen. Switch it off if the screen ever stutters.
 
 In Program Q-Link mode the sixteen knobs are Model, Harmonics, Timbre, Morph, Twist, Coarse, Grain D/W, Reverb, then FG1–FG4 Rise and FG1–FG4 Fall.
 

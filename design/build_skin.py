@@ -2,8 +2,8 @@
 """Build Mates' MPC skin: Plugin Skins/TUI.json, Q-Links.json and every image, into ../skins/.
 
 Mates is Tings with Plaits (playing a Plaits Palette build) as its sound source, so every
-page but the first is Tings'. Six function keys (MOSC, FLTR, GRAIN, ROUTE, TURING, FG),
-MOSC with a second page:
+page but the first is Tings'. Five function keys (MOSC, FLTR, GRAIN, TURING, FG); MOSC,
+TURING and FG have a second page (press the key again):
   MOSC  Plaits: the slot's lights in its bank's colour, the engine's name, its OUT and AUX
          waveforms at the current timbre and morph, what each knob does on this engine, the
          bank row (any bank opens the model picker of the build's slots), and two Q-Link
@@ -12,7 +12,7 @@ MOSC with a second page:
          Palette's options menu (aux output, suboscillator, hold, attenuverters, chord table).
   FG     the four function generators side by side, one Q-Link bank each
          (Rise, Fall, Slope, Clock), with shape, playhead and EOR / EOC lights.
-  ROUTE  one block per destination, one Q-Link bank each: FG1-FG4 depth into it,
+         Page 2, the routing: one block per destination, one Q-Link bank each: FG1-FG4 depth into it,
          and its mix (Inverse / Or / Sum). Each block's destination is a big box that opens
          a picker of every Q-Link knob on every page (by default Harmonics, Timbre, Morph, Twist).
   TURING Marbles' random engine playing Mates: the last 16 steps (pitch marbles over
@@ -845,6 +845,7 @@ def fg_background():
     A.vignette(img, A.CREAM, W, H)
     d = ImageDraw.Draw(img)
     header(img, d)
+    page_dots(d, 0, "FG \u00b7 GENERATORS")
     A.text(d, (1128, 28), "LIVE VIEW", A.F("SemiBold", 11), A.INK_DIM, "rm", spacing=2)
     for i, (bx, pw) in enumerate(columns()):
         hue = A.FG_HUES[i]
@@ -915,7 +916,7 @@ def build_fg(skin):
             comps.append(knob(skin, file, img, 120, kx, ky, key))
             comps.append(value_label(skin, kx - 66, ky + 44, 132, 24, key, 16, A.CREAM))
     q = [(bx - 5, 59, pw + 10, 566) for bx, pw in columns()]
-    tab(skin, "FG", 5, comps, q)
+    tab(skin, "FG", 4, comps, q)
 
 
 # ============================================================ ROUTE
@@ -929,8 +930,8 @@ def route_background():
     A.vignette(img, A.CREAM, W, H)
     d = ImageDraw.Draw(img)
     header(img, d)
-    page_dots(d, 0)
-    A.text(d, (1256, 30), "TAP A BANK'S DESTINATION TO CHOOSE WHERE FG1-FG4 GO  \u00b7  ROUTE AGAIN: TURING X",
+    page_dots(d, 1, "FG \u00b7 ROUTING")
+    A.text(d, (1256, 30), "TAP A BANK'S DESTINATION TO CHOOSE WHERE FG1-FG4 GO  \u00b7  FG AGAIN: THE GENERATORS",
            A.F("Regular", 10), A.INK_FAINT, "rm", spacing=1)
     for bi, (bx, pw) in enumerate(columns()):
         panel(d, (bx, 64, bx + pw, 620), A.CREAM)
@@ -947,16 +948,16 @@ def route_background():
     return img
 
 
-def page_dots(d, page):
-    """ROUTE's two pages: FG1-FG4 and Turing X."""
+def page_dots(d, page, label=None):
+    """Two-page indicator for FG (generators, routing) and TURING (sequencer, X slots)."""
     for i in range(2):
         cx = 440 + i * 14
         if i == page:
             d.ellipse([(cx - 4) * A.S, 26 * A.S, (cx + 4) * A.S, 34 * A.S], fill=A.INK)
         else:
             d.ellipse([(cx - 4) * A.S, 26 * A.S, (cx + 4) * A.S, 34 * A.S], outline=A.INK_DIM, width=A.S)
-    A.text(d, (486, 30), "ROUTE \u00b7 FG1-FG4" if page == 0 else "ROUTE \u00b7 TURING X", A.F("SemiBold", 12),
-           A.INK, "lm", spacing=2)
+    if label:
+        A.text(d, (466, 30), label, A.F("SemiBold", 12), A.INK, "lm", spacing=2)
 
 
 ROUTE_KY = (318, 488)       # the two rows of depth knobs
@@ -1183,7 +1184,7 @@ def build_route(skin):
         c["bounds"]["additionalInvalidatingHandles"].append(PICK_CLOSED)
     comps += route_pickers(skin)
     q = [(bx - 5, 59, pw + 10, 566) for bx, pw in columns()]
-    tab(skin, "ROUTE", 3, comps, q)
+    tab(skin, "FG", 4, comps, q, sub=1)
 
 
 # ---- ROUTE's second page: four Turing X slots. Each sends X1, X2 or X3, stepped or smoothed,
@@ -1229,8 +1230,8 @@ def route_x_background():
     A.vignette(img, A.X_HUES[1], W, H)
     d = ImageDraw.Draw(img)
     header(img, d)
-    page_dots(d, 1)
-    A.text(d, (1256, 30), "MARBLES' X1-X3 INTO ANY DESTINATION  \u00b7  ROUTE AGAIN: FG1-FG4", A.F("Regular", 10),
+    page_dots(d, 1, "TURING \u00b7 X SLOTS")
+    A.text(d, (1256, 30), "MARBLES' X1-X3 INTO ANY DESTINATION  \u00b7  TURING AGAIN: THE SEQUENCER", A.F("Regular", 10),
            A.INK_FAINT, "rm", spacing=1)
     for k, (bx, pw) in enumerate(columns()):
         panel(d, (bx, 64, bx + pw, 620), A.X_HUES[[0, 1, 2, 1][k]])
@@ -1297,7 +1298,7 @@ def build_route_x(skin):
         c["bounds"]["additionalInvalidatingHandles"].append(XPICK_CLOSED)
     comps += route_pickers(skin, xslots=True)
     q = [(18, 254, 1244, 196)]   # one bank: the four depth knobs
-    tab(skin, "ROUTE", 3, comps, q, sub=1)
+    tab(skin, "TURING", 3, comps, q, sub=1)
 
 
 # ============================================================ MRBLES
@@ -1343,6 +1344,7 @@ def mrb_background():
     A.vignette(img, A.DV_HUE, W, H)
     d = ImageDraw.Draw(img)
     header(img, d)
+    page_dots(d, 0)
     for label, key, opts, w, x0 in mrb_header_layout():
         A.text(d, (x0 - 10, 28), label, A.F("SemiBold", 11), A.INK_DIM, "rm", spacing=2)
     # sequence panel
@@ -1423,7 +1425,7 @@ def mrb_legends():
         return A.finish(img)
 
     voice = lambda l: ("t%d + X%d  %s  VOICE %d" % (l + 1, l + 1, arrow, l + 1), A.T_HUES[l], False)
-    route = lambda ls: (" \u00b7 ".join("X%d" % (l + 1) for l in ls) + "  %s  ROUTE X" % arrow, A.INK_DIM_HEX, True)
+    route = lambda ls: (" \u00b7 ".join("X%d" % (l + 1) for l in ls) + "  %s  X SLOTS" % arrow, A.INK_DIM_HEX, True)
     for poly, lanes in enumerate([1, 2, 3]):
         chips = [voice(l) for l in range(lanes)]
         if lanes < 3:
@@ -1433,7 +1435,7 @@ def mrb_legends():
             chips[0] = ("t1 + X1  %s  NOTES" % arrow, A.T_HUES[0], False)
         out.append(("mrb_leg_n%d.png" % poly, strip(chips, note),
                     ["IndexedEnabling/1/3/%s" % P("mrb_on"), "IndexedEnabling/%d/3/%s" % (poly, P("poly"))]))
-    out.append(("mrb_leg_mod.png", strip([("X1 \u00b7 X2 \u00b7 X3  %s  ROUTE \u00b7 TURING X" % arrow, A.CREAM, False),
+    out.append(("mrb_leg_mod.png", strip([("X1 \u00b7 X2 \u00b7 X3  %s  TURING PAGE 2 \u00b7 X SLOTS" % arrow, A.CREAM, False),
                                           ("SLOTS SET TO NOTES PLAY", A.T_HUE, False)],
                                          "MOD:"), ["IndexedEnabling/2/3/%s" % P("mrb_on")]))
     out.append(("mrb_leg_off.png", strip([], "16-STEP RING"), ["IndexedEnabling/0/3/%s" % P("mrb_on")]))
@@ -1499,7 +1501,7 @@ def build_mrbles(skin):
         off = A.chip(w, 46, lab + "  \u00b7  OFF", False, hue, size=14, radius=10)
         comps.append(toggle(skin, "%s_on.png" % key, on, "%s_off.png" % key, off, bx + 16, MRB_ROWS[2] + 34, key))
     q = [(18, y + 8, 1244, 95) for y in MRB_ROWS[:2]] + [(18, MRB_ROWS[2] + 8, columns()[1][0] + columns()[1][1] - 12, 95)]
-    tab(skin, "TURING", 4, comps, q)
+    tab(skin, "TURING", 3, comps, q)
 
 
 # ============================================================ RIPLE
@@ -1841,10 +1843,10 @@ def qlinks():
             {"Tab": 1, "SubTab": 2, "Bank Direction": "RowTopDown", "Q-Links": mset},
             {"Tab": 2, "SubTab": 1, "Bank Direction": "RowTopDown", "Q-Links": riple},
             {"Tab": 3, "SubTab": 1, "Bank Direction": "RowTopDown", "Q-Links": grain},
-            {"Tab": 4, "SubTab": 1, "Bank Direction": "Column", "Q-Links": route},
+            {"Tab": 4, "SubTab": 1, "Bank Direction": "RowTopDown", "Q-Links": mrbles},
             {"Tab": 4, "SubTab": 2, "Bank Direction": "RowTopDown", "Q-Links": route_x},
-            {"Tab": 5, "SubTab": 1, "Bank Direction": "RowTopDown", "Q-Links": mrbles},
-            {"Tab": 6, "SubTab": 1, "Bank Direction": "Column", "Q-Links": fg},
+            {"Tab": 5, "SubTab": 1, "Bank Direction": "Column", "Q-Links": fg},
+            {"Tab": 5, "SubTab": 2, "Bank Direction": "Column", "Q-Links": route},
         ]},
         "Program Mode Q-Links": {"Q-Link %d" % (i + 1): PIDX[k] for i, k in enumerate(program)},
     }
@@ -1860,13 +1862,12 @@ def main():
     build_riple(skin)
     print("GRAIN ...", flush=True)
     build_grain(skin)
-    print("ROUTE ...", flush=True)
-    build_route(skin)
-    build_route_x(skin)
     print("TURING ...", flush=True)
     build_mrbles(skin)
+    build_route_x(skin)
     print("FG ...", flush=True)
     build_fg(skin)
+    build_route(skin)
     tui = {"pageData": {
         "version": 1,
         "componentDefinitions": {
