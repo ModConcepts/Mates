@@ -47,7 +47,8 @@ OPTS = {
     "mrange": ["2 Oct", "5 Oct", "10 Oct"],
     "bypass": ["Bypass", "On"],
     "rmode": ["BP2", "LP2", "LP4", "HP2", "BP4"],   # BP4 appended: saved modes keep their values
-    "rplon": ["Bypass", "HQ", "Eco"],               # HQ second: projects saved with "On" open in HQ
+    "rplon": ["Bypass", "HQ", "Eco"],
+    "vshape": ["AD", "Hold"],                       # the VCA (FG B): rise and fall, or hold while a key is down               # HQ second: projects saved with "On" open in HQ
     "rkey": ["Off", "50%", "100%"],
     # FG A / FG B into the filter: FM (the FM knob's amount) and Mix added after the first three,
     # so older projects keep theirs
@@ -258,10 +259,12 @@ PARAMS += [
     ("rpl_res", "Fltr Res", "float", (0, 1, 0.0)),
     ("rpl_drive", "Fltr Drive", "float", (0, 1, 0.0)),
     ("rpl_mix", "Fltr Mix", "float", (0, 1, 1.0)),
-    ("rpl_fm", "Fltr FM", "depth", 0.0),
-    ("rpl_key", "Fltr Key", "opt", "rkey", "Off"),
+    ("rpl_fm", "Unused (Fltr FM)", "depth", 0.0),     # 1.0.1: FM left the page (FG A has a depth); read once to migrate
+    ("rpl_key", "Fltr Key Track", "float", (0, 2, 0.0)),   # 0..2 = 0..100%, so the old Off / 50% / 100% load as they were
 ]
-for tag, name, dest in (("rpa", "Fltr FGA", "Freq"), ("rpb", "Fltr FGB", "Res")):
+# FG B is the VCA after the filter since 1.0.1: its depth is the VCA depth (0 open; negative ducks)
+# and its dest is no longer used (read once to migrate older projects).
+for tag, name, dest in (("rpa", "Fltr FGA", "Freq"), ("rpb", "VCA", "Res")):
     PARAMS += [
         ("%s_attack" % tag, "%s Rise" % name, "time", 0.14),
         ("%s_decay" % tag, "%s Fall" % name, "time", 0.42),
@@ -270,7 +273,9 @@ for tag, name, dest in (("rpa", "Fltr FGA", "Freq"), ("rpb", "Fltr FGB", "Res"))
         ("%s_loop" % tag, "%s Loop" % name, "opt", "loop", "Off"),
         ("%s_dest" % tag, "%s Dest" % name, "opt", "rdest", dest),
     ]
-RPL_DISPLAY = ["rpl_view", "rpl_sweep", "rpa_shape", "rpb_shape"]
+# 1.0.1: rpl_view (FLTR's old response graph) is the VCA's shape switch now (the key stays: params.lock)
+PARAMS.append(("rpl_view", "VCA Shape", "opt", "vshape", "Hold"))
+RPL_DISPLAY = ["rpl_sweep", "rpa_shape", "rpb_shape"]
 for key in RPL_DISPLAY:
     PARAMS.append((key, "View " + key.replace("_", " ").title(), "disp", 0.0, "live"))
 
@@ -316,8 +321,8 @@ ROUTE_TARGETS = [
     ("rpl_freq", "FLTR Cutoff"), ("rpl_res", "FLTR Resonance"), ("rpl_drive", "FLTR Drive"), ("rpl_mix", "FLTR Mix"),
     ("rpa_attack", "FLTR FGA Rise"), ("rpa_decay", "FLTR FGA Fall"), ("rpa_slope", "FLTR FGA Slope"),
     ("rpa_depth", "FLTR FGA Depth"),
-    ("rpb_attack", "FLTR FGB Rise"), ("rpb_decay", "FLTR FGB Fall"), ("rpb_slope", "FLTR FGB Slope"),
-    ("rpb_depth", "FLTR FGB Depth"),
+    ("rpb_attack", "FLTR VCA Rise"), ("rpb_decay", "FLTR VCA Fall"), ("rpb_slope", "FLTR VCA Slope"),
+    ("rpb_depth", "FLTR VCA Depth"),
     ("grn_time", "GRAIN Time"), ("grn_size", "GRAIN Size"), ("grn_shape", "GRAIN Shape"), ("grn_pitch", "GRAIN Pitch"),
     ("grn_time_rnd", "GRAIN Time Rnd"), ("grn_size_rnd", "GRAIN Size Rnd"), ("grn_shape_rnd", "GRAIN Shape Rnd"),
     ("grn_pitch_rnd", "GRAIN Pitch Rnd"), ("grn_density", "GRAIN Density"), ("grn_feedback", "GRAIN Feedback"),

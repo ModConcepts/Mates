@@ -145,14 +145,11 @@ def compute_mrbles(v):
 
 
 def compute_riple(v):
-    v["rpl_view"] = (qbin(v["rpl_freq"], 24) * 5 + qbin(v["rpl_res"], 5)) / 119
     lo = hi = 0.0
-    for g, tag in enumerate(("rpa", "rpb")):
+    for g, tag in enumerate(("rpa",)):   # FG A only moves the filter (its old FM value, 3, is the cutoff too)
         a = 0.0
-        if round(v["%s_dest" % tag]) == 0:
+        if round(v["%s_dest" % tag]) in (0, 3):
             a += 5 * atten(v["%s_depth" % tag], False)
-        if g == 1:
-            a += 5 * atten(v["rpl_fm"], False)
         if abs(a) < 1e-3:
             continue
         loop = v["%s_loop" % tag] > 0.5
@@ -165,9 +162,9 @@ def compute_riple(v):
         v["rpl_sweep"] = (1 + qbin((base + lo) / 9.9658, 12) * 12 + qbin((base + hi) / 9.9658, 12)) / 144
     for tag in ("rpa", "rpb"):
         r, f = ad_panel(v["%s_attack" % tag]), ad_panel(v["%s_decay" % tag])
-        rf = qbin(r / (r + f), 8)
-        fill = qbin(math.log((r + f) / 0.008) / math.log(2000), 6)
-        v["%s_shape" % tag] = ((rf * 6 + fill) * 3 + qbin((v["%s_slope" % tag] + 1) / 2, 3)) / 143
+        rf = qbin(r / (r + f), 5)
+        fill = qbin(math.log((r + f) / 0.008) / math.log(2000), 3)
+        v["%s_shape" % tag] = ((rf * 3 + fill) * 3 + qbin((v["%s_slope" % tag] + 1) / 2, 3)) / 44
 
 
 def grn_atten(x):

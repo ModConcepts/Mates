@@ -425,6 +425,39 @@ def bank_jump(skin, file, w, h, slot, x, y, inval):
     return custom(key, file, x, y, w, h, P("model"), inval=inval)
 
 
+def model_picker(skin):
+    comps = []
+    comps.append(overlay_backdrop(skin, save_bg(skin, "mpick_bg.png", mpick_background()), [MPICK_OPEN]))
+    c = value_label(skin, 150, 30, 400, 28, "model", 14, A.INK_DIM_HEX, "left verticallyCentred")
+    c["bounds"]["additionalInvalidatingHandles"].append(MPICK_OPEN)
+    comps.append(c)
+    comps.append(mpick_button(skin, "rpk_done.png", A.chip(104, 36, "DONE", True, A.CREAM, size=13, radius=8), 0,
+                              1136, 26, inval=[MPICK_OPEN]))
+    nm = A.strip(lambda e: M.picker_name_frame(e, MPK_CW - 64, MPK_CH), NE, MPK_CW - 64, MPK_CH)
+    for b in range(5):
+        x = MPK_X0 + b * MPK_COL
+        rings = b == 4
+        need = ([] if rings else banks_vis(b + 1, 4)) + [MPICK_OPEN]
+        comps.append(image_entry(skin.image("mpk_head_%d.png" % b, mpick_heading(b)), x, 84, MPK_CW, 24, inval=need))
+        for r in range(RINGS_COUNT if rings else 8):
+            s = b * 8 + r
+            y = MPK_Y0 + r * MPK_ROW
+            comps.append(image_entry(skin.image("mpk_cell_%d.png" % s, mpick_cell(s, MPK_CW, MPK_CH)), x, y, MPK_CW,
+                                     MPK_CH, inval=need))
+            if rings:   # the Rings bank's engines are fixed
+                label = M.ENGINES[RINGS_E + r][0].replace("RINGS ", "")
+                name = A.finish(M.picker_name_frame(RINGS_E + r, MPK_CW - 64, MPK_CH, label))
+                comps.append(image_entry(skin.image("mpk_rings_%d.png" % r, name), x + 56, y, MPK_CW - 64, MPK_CH,
+                                         inval=need))
+            else:
+                comps.append(view(skin, "mpk_names.png", nm, NE, x + 56, y, "slot%d_engine" % (s + 1), inval=need))
+            c = button(skin, "mpk_%d_on.png" % s, mpick_glass(s, MPK_CW, MPK_CH, True), "mpk_%d_off.png" % s,
+                       mpick_glass(s, MPK_CW, MPK_CH, False), s, N_MODEL, x, y, "model")
+            c["bounds"]["additionalInvalidatingHandles"] += need
+            comps.append(c)
+    return comps
+
+
 def build_mosc(skin):
     comps = []
     for b in range(5):
@@ -503,34 +536,7 @@ def build_mosc(skin):
     # the model picker, over everything (the page's own controls hide while it is open)
     for c in comps[nbg:]:
         c["bounds"]["additionalInvalidatingHandles"].append(MPICK_CLOSED)
-    comps.append(overlay_backdrop(skin, save_bg(skin, "mpick_bg.png", mpick_background()), [MPICK_OPEN]))
-    c = value_label(skin, 150, 30, 400, 28, "model", 14, A.INK_DIM_HEX, "left verticallyCentred")
-    c["bounds"]["additionalInvalidatingHandles"].append(MPICK_OPEN)
-    comps.append(c)
-    comps.append(mpick_button(skin, "rpk_done.png", A.chip(104, 36, "DONE", True, A.CREAM, size=13, radius=8), 0,
-                              1136, 26, inval=[MPICK_OPEN]))
-    nm = A.strip(lambda e: M.picker_name_frame(e, MPK_CW - 64, MPK_CH), NE, MPK_CW - 64, MPK_CH)
-    for b in range(5):
-        x = MPK_X0 + b * MPK_COL
-        rings = b == 4
-        need = ([] if rings else banks_vis(b + 1, 4)) + [MPICK_OPEN]
-        comps.append(image_entry(skin.image("mpk_head_%d.png" % b, mpick_heading(b)), x, 84, MPK_CW, 24, inval=need))
-        for r in range(RINGS_COUNT if rings else 8):
-            s = b * 8 + r
-            y = MPK_Y0 + r * MPK_ROW
-            comps.append(image_entry(skin.image("mpk_cell_%d.png" % s, mpick_cell(s, MPK_CW, MPK_CH)), x, y, MPK_CW,
-                                     MPK_CH, inval=need))
-            if rings:   # the Rings bank's engines are fixed
-                label = M.ENGINES[RINGS_E + r][0].replace("RINGS ", "")
-                name = A.finish(M.picker_name_frame(RINGS_E + r, MPK_CW - 64, MPK_CH, label))
-                comps.append(image_entry(skin.image("mpk_rings_%d.png" % r, name), x + 56, y, MPK_CW - 64, MPK_CH,
-                                         inval=need))
-            else:
-                comps.append(view(skin, "mpk_names.png", nm, NE, x + 56, y, "slot%d_engine" % (s + 1), inval=need))
-            c = button(skin, "mpk_%d_on.png" % s, mpick_glass(s, MPK_CW, MPK_CH, True), "mpk_%d_off.png" % s,
-                       mpick_glass(s, MPK_CW, MPK_CH, False), s, N_MODEL, x, y, "model")
-            c["bounds"]["additionalInvalidatingHandles"] += need
-            comps.append(c)
+    comps += model_picker(skin)
     q = [(18, 332, 1244, 202), (18, 530, 1244, 96)]
     tab(skin, "MOSC", 0, comps, q)
 
@@ -1854,6 +1860,9 @@ def qlinks():
 
 # ============================================================ main
 def main():
+    import pages_mod
+    pg = pages_mod.install(sys.modules[__name__])
+    globals().update({"build_" + k: v for k, v in pg.items()})
     skin = Skin()
     print("MOSC ...", flush=True)
     build_mosc(skin)

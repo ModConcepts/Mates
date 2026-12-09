@@ -155,6 +155,7 @@ struct Core {
     /* RIPLE state */
     mates::RipplesCircuit riple[2];   /* left and right */
     float rpl_dry[2][32];   /* the dry signal, delayed by the filter's latency for MIX */
+    float vca_gain;         /* the VCA's gain at the end of the last block */
     int rpl_dpos;
     Mod rfg[2];             /* its function generators, A and B */
     float sm_rpl_drive, sm_rpl_mix;
@@ -294,7 +295,7 @@ inline int quartic_dest(const Core *t, int d) {
 inline int is_display_param(int i) {
     return (i >= P_S1_SCOPE && i <= P_S4_SCOPE) || (i >= P_MOSC_WAVE && i <= P_POSITION_OUT) ||
            (i >= P_SLOT1_ENGINE && i <= P_PAL_SOURCE) || (i >= P_PAL_PLAYING && i <= P_PAL_DET8) ||
-           (i >= P_MRB_COL1 && i <= P_MRB_DIST) || (i >= P_RPL_VIEW && i <= P_RPB_SHAPE) ||
+           (i >= P_MRB_COL1 && i <= P_MRB_DIST) || (i >= P_RPL_SWEEP && i <= P_RPB_SHAPE) ||
            (i >= P_GRN_CLOUD && i <= P_GRN_STRIP) || (i >= P_MRB_L2_1 && i <= P_MRB_X3);
 }
 
@@ -428,6 +429,10 @@ inline int format_display(int i, float v, float partner, char *buf, int n) {
     }
     if (i == P_RPL_DRIVE) {   /* the input gain stage: 0.3 to 3, so +0 to +20 dB into the zeners */
         snprintf(buf, (size_t)n, "+%d dB", (int)lroundf(20.f * clampf(v, 0.f, 1.f)));
+        return 1;
+    }
+    if (i == P_RPL_KEY) {     /* 0..2 is 0..100% */
+        snprintf(buf, (size_t)n, "%d%%", (int)lroundf(50.f * clampf(v, 0.f, 2.f)));
         return 1;
     }
     if (i == P_RPL_RES || i == P_RPL_MIX) {
@@ -1019,6 +1024,8 @@ inline void advance_rfg(Core *t, int g, float dt) {
     int b = rfg_base(g);
     Mod *m = &t->rfg[g];
     int loop = (int)lroundf(t->p[b + RF_LOOP]) > 0;
+    /* FG B is the VCA: with Hold it stays at the top of its rise while a key (or TURING) holds */
+    const bool hold = g == 1 && !loop && (int)lroundf(t->p[P_RPL_VIEW]) == 1 && (gate_count(t) > 0 || mrb_held(t));
     double rise_t = ad_panel(t->p[b + RF_ATTACK]);
     double fall_t = ad_panel(t->p[b + RF_DECAY]);
     double shape = ad_shape(t->p[b + RF_SLOPE]);
@@ -1040,7 +1047,9 @@ inline void advance_rfg(Core *t, int g, float dt) {
         double panel = rising ? rise : fall;
         double y = m->ad_y;
         double y1 = ad_go(y, rising, panel, shape, h);
-        if (rising && y1 >= 1.0) {
+        if (rising && y1 >= 1.0 && hold) {
+            y1 = 1.0;
+        } else if (rising && y1 >= 1.0) {
             double rem = h - ad_span(y, 1.0, panel, shape);
             if (rem < 0.0) rem = 0.0;
             y1 = ad_go(1.0, 0, fall, shape, rem);
@@ -1453,28 +1462,26 @@ inline void run_block(Core *t) {
     const int rpl_on = rpl_state > 0;
     const int rpl_mode = clampi((int)lroundf(t->p[P_RPL_MODE]), 0, 4);
     float rpl_mix = 0.f;
+    /* FG A moves the filter; FG B is the VCA after it (both run whether or not the filter is on) */
+    advance_rfg(t, 0, dt);
+    advance_rfg(t, 1, dt);
     if (rpl_on) {
         t->riple[0].set_quality(rpl_state == 1);
         t->riple[1].set_quality(rpl_state == 1);
-        advance_rfg(t, 0, dt);
-        advance_rfg(t, 1, dt);
         float oct = 9.9658f * clampf(t->p[P_RPL_FREQ], 0.f, 1.f);
         float res = t->p[P_RPL_RES];
         float drv = t->sm_rpl_drive;
-        float fm = atten_law(t->p[P_RPL_FM], 0), mix = t->sm_rpl_mix;
-        for (int gi = 0; gi < 2; gi++) {
-            int b = rfg_base(gi);
-            float a = atten_law(t->p[b + RF_DEPTH], 0) * t->rfg[gi].level;
-            int dest = clampi((int)lroundf(t->p[b + RF_DEST]), 0, 4);
-            if (dest == 0) oct += 5.f * a;
+        float mix = t->sm_rpl_mix;
+        {
+            float a = atten_law(t->p[P_RPA_DEPTH], 0) * t->rfg[0].level;
+            int dest = clampi((int)lroundf(t->p[P_RPA_DEST]), 0, 4);   /* 3 was FM: now the cutoff */
+            if (dest == 0 || dest == 3) oct += 5.f * a;
             else if (dest == 1) res += a;
             else if (dest == 2) drv += a;
-            else if (dest == 3) fm += a;
             else mix += a;
         }
-        oct += 5.f * clampf(fm, -1.f, 1.f) * t->rfg[1].level;
-        int key = clampi((int)lroundf(t->p[P_RPL_KEY]), 0, 2);
-        oct += 0.5f * (float)key * (t->cur_note - 60.f) / 12.f;
+        /* key track: 0..2 is 0..100% (the cutoff follows the notes up to one octave per octave) */
+        oct += 0.5f * clampf(t->p[P_RPL_KEY], 0.f, 2.f) * (t->cur_note - 60.f) / 12.f;
         float hz = 20.f * exp2f(oct);
         res = clampf(res, 0.f, 1.f);
         drv = clampf(drv, 0.f, 1.f);
@@ -1482,9 +1489,20 @@ inline void run_block(Core *t) {
         t->riple[1].set(hz, res, drv, BLOCK);
         rpl_mix = clampf(mix, 0.f, 1.f);
     }
+    /* the VCA: depth 0 leaves it open; positive opens it with FG B; negative ducks with it */
+    float vca;
+    {
+        float d = clampf(t->p[P_RPB_DEPTH], -1.f, 1.f);
+        int loop = (int)lroundf(t->p[P_RPB_LOOP]) > 0;
+        float e = loop ? 0.5f * (t->rfg[1].level + 1.f) : t->rfg[1].level;
+        vca = d >= 0.f ? 1.f - d + d * e : 1.f + d * e;
+    }
+    const float vca0 = t->vca_gain, dvca = (vca - vca0) / (float)BLOCK;
+    t->vca_gain = vca;
     for (int i = 0; i < BLOCK; i++) {
         float l = out[i] * g;
         float r = aux[i] * g;
+        const float vg = vca0 + dvca * (float)(i + 1);
         if (rpl_on) {
             /* the filter is LATENCY samples late (oversampling); MIX blends it with the dry
              * signal delayed to match, so the blend does not comb */
@@ -1497,8 +1515,8 @@ inline void run_block(Core *t) {
             l = dl + (t->riple[0].process(l, rpl_mode) - dl) * rpl_mix;
             r = dr + (t->riple[1].process(r, rpl_mode) - dr) * rpl_mix;
         }
-        frames[i].l = l;
-        frames[i].r = r;
+        frames[i].l = l * vg;
+        frames[i].r = r * vg;
     }
 
     /* GRAIN: Beads' granular processor, fed by everything before it, into the reverb. */
@@ -1646,19 +1664,14 @@ inline float display_range(const Core *t, int d) {
 }
 /* RIPLE: the response curve (cutoff x resonance; one strip per mode) and the span the
  * generators sweep the cutoff over, on the display's 20 Hz - 20 kHz axis. */
-constexpr int RV_FREQ = 12, RV_RES = 3;            /* rpl_view (36) */
 constexpr int SW_N = 12;                           /* rpl_sweep: 0 none, 1 + lo x hi (145) */
-inline float display_rpl_view(const Core *t) {
-    return frame_value(qbin(t->p[P_RPL_FREQ], RV_FREQ) * RV_RES + qbin(t->p[P_RPL_RES], RV_RES), RV_FREQ * RV_RES);
-}
 inline float display_rpl_sweep(const Core *t) {
     float lo = 0.f, hi = 0.f;
-    for (int g = 0; g < 2; g++) {
+    for (int g = 0; g < 1; g++) {   /* FG A only: FG B is the VCA */
         int b = rfg_base(g);
         int loop = (int)lroundf(t->p[b + RF_LOOP]) > 0;
         float a = 0.f;
         if ((int)lroundf(t->p[b + RF_DEST]) == 0) a += 5.f * atten_law(t->p[b + RF_DEPTH], 0);
-        if (g == 1) a += 5.f * atten_law(t->p[P_RPL_FM], 0);
         if (fabsf(a) < 1e-3f) continue;
         lo += loop ? -fabsf(a) : (a < 0.f ? a : 0.f);
         hi += loop ? fabsf(a) : (a > 0.f ? a : 0.f);
@@ -1726,6 +1739,7 @@ inline void reset(Core *t) {
     for (int c = 0; c < 2; c++)
         for (int i = 0; i < 32; i++) t->rpl_dry[c][i] = 0.f;
     t->rpl_dpos = 0;
+    t->vca_gain = 1.f;
     t->pre_verb_limiter.Init(1.0f / (SR * 4.0f), 0.9f);  /* Beads' own settings */
     t->out_limiter.Init(1.0f / (SR * 6.0f), 0.9f);
     t->mrb_root = 48.f;

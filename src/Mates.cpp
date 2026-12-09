@@ -150,7 +150,8 @@ public:
         const size_t slash = file.rfind('/');
         if (slash != std::string::npos) file = file.substr(slash + 1);
         // "TX1": saved with the Turing X page, so FG5's old keys hold Turing X slots (see loadExtraState)
-        const std::string blob = std::string("MPAL1") + '\0' + c->name + '\0' + file + '\0' + "TX1" + '\0';
+        // "FL2": saved with FG B as the VCA and without FLTR's FM (1.0.1)
+        const std::string blob = std::string("MPAL1") + '\0' + c->name + '\0' + file + '\0' + "TX1" + '\0' + "FL2" + '\0';
         out.insert(out.end(), blob.begin(), blob.end());
     }
 
@@ -168,6 +169,10 @@ public:
                     set(i, PDEF[i].def);
                     notifyHostParameterChanged(i);
                 }
+        bool fl2 = false;
+        for (size_t i = 0; i + 4 <= size; ++i)
+            if (std::memcmp(data + i, "FL2", 4) == 0) { fl2 = true; break; }
+        if (!fl2) migrateFilter();
         if (size < 6 || std::memcmp(data, "MPAL1", 6) != 0) return;
         const char* p = reinterpret_cast<const char*>(data) + 6;
         const char* end = reinterpret_cast<const char*>(data) + size;
@@ -178,6 +183,25 @@ public:
         const char* z2 = f < end ? static_cast<const char*>(std::memchr(f, 0, (size_t)(end - f))) : nullptr;
         const std::string file = z2 != nullptr ? std::string(f, z2) : std::string();
         lib_.RequestFind(name, file);
+    }
+
+    // A project saved before 1.0.1: FG B routed to the filter (FREQ, RES, DRIVE, FM, MIX) and
+    // FLTR's FM brought FG B into the cutoff. FG B is the VCA now, so if FG A is free its
+    // routing moves there (with FG B's rise, fall, slope and loop), and the VCA starts open.
+    void migrateFilter()
+    {
+        auto put = [this](int i, float v) { set(i, v); notifyHostParameterChanged(i); };
+        const float fgb = get(P_RPB_DEPTH), fm = get(P_RPL_FM), fga = get(P_RPA_DEPTH);
+        if (std::fabs(fga) < 1e-4f && (std::fabs(fgb) > 1e-4f || std::fabs(fm) > 1e-4f))
+        {
+            for (int k = 0; k < 3; ++k) put(P_RPA_ATTACK + k, get(P_RPB_ATTACK + k));
+            put(P_RPA_LOOP, get(P_RPB_LOOP));
+            if (std::fabs(fgb) > 1e-4f) { put(P_RPA_DEST, get(P_RPB_DEST)); put(P_RPA_DEPTH, fgb); }
+            else { put(P_RPA_DEST, 0.f); put(P_RPA_DEPTH, fm); }
+        }
+        put(P_RPB_DEPTH, 0.f);
+        put(P_RPL_FM, 0.f);
+        put(P_RPL_VIEW, 1.f);   // the VCA's shape: Hold
     }
 
     bool formatValue(int index, float v, std::string& out) override
@@ -330,7 +354,6 @@ private:
             setDisplay(tings::out_param(d), live ? tings::display_out(core_, d) : 0.0f, force);
         }
         writeMrblesDisplays(force, live);
-        setDisplay(P_RPL_VIEW, tings::display_rpl_view(core_), force);
         setDisplay(P_RPL_SWEEP, tings::display_rpl_sweep(core_), force);
         setDisplay(P_RPA_SHAPE, tings::display_shape(core_, P_RPA_ATTACK, P_RPA_DECAY, P_RPA_SLOPE), force);
         setDisplay(P_RPB_SHAPE, tings::display_shape(core_, P_RPB_ATTACK, P_RPB_DECAY, P_RPB_SLOPE), force);
