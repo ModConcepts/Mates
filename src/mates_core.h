@@ -698,10 +698,15 @@ inline void mrb_release(Core *t, int lane) {
     if (!gate_count(t)) release_mods(t);
 }
 
-/* X in volts to -1..1 across the Range (2 Oct: 0..+2 V, 5 Oct: 0..+5 V, 10 Oct: -5..+5 V). */
+/* TURING's Range in octaves (1-10), and the volts it spans: 0 V up to +n V, and past
+ * 5 octaves reaching below 0 V, so 10 octaves is Marbles' -5..+5 V. */
+inline int mrb_octaves(const Core *t) { return 1 + clampi((int)lroundf(t->p[P_MRB_RANGE]), 0, 9); }
+inline float mrb_vlow(int n) { return n > 5 ? 5.f - (float)n : 0.f; }
+
+/* X in volts to -1..1 across the Range. */
 inline float mrb_norm(const Core *t, float v) {
-    int r = clampi((int)lroundf(t->p[P_MRB_RANGE]), 0, 2);
-    float x = r == 0 ? v - 1.f : r == 1 ? v * 0.4f - 1.f : v * 0.2f;
+    int n = mrb_octaves(t);
+    float x = 2.f * (v - mrb_vlow(n)) / (float)n - 1.f;
     return clampf(x, -1.f, 1.f);
 }
 
@@ -732,7 +737,7 @@ inline void run_mrbles(Core *t) {
     s.spread = t->p[P_MRB_SPREAD];
     s.x_bias = t->p[P_MRB_XBIAS];
     s.steps = t->p[P_MRB_STEPS];
-    s.x_range = clampi((int)lroundf(t->p[P_MRB_RANGE]), 0, 2);
+    s.x_range = mrb_octaves(t);
     s.scale = clampi((int)lroundf(t->p[P_MRB_SCALE]), 0, 5);
     s.deja_vu = t->p[P_MRB_DEJAVU];
     s.length = t->p[P_MRB_LENGTH];

@@ -131,7 +131,13 @@ void XYGenerator::Process(
     OutputChannel& channel = output_channel_[i];
     const GroupSettings& settings = i < kNumXChannels ? x_settings : y_settings;
     
-    switch (settings.voltage_range) {
+    if (settings.range_octaves > 0.0f) {
+      // Mates: any span from 1 to 10 octaves, from 0 V up to 5 octaves, then reaching
+      // down below 0 V so 10 octaves is Marbles' -5..+5 V.
+      float n = settings.range_octaves;
+      float low = n > 5.0f ? 5.0f - n : 0.0f;
+      channel.set_scale_offset(ScaleOffset(n, low));
+    } else switch (settings.voltage_range) {
       case VOLTAGE_RANGE_NARROW:
         channel.set_scale_offset(ScaleOffset(2.0f, 0.0f));
         break;

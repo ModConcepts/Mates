@@ -72,6 +72,7 @@ const size_t kNumChannels = kNumXChannels + kNumYChannels;
 struct GroupSettings {
   ControlMode control_mode;
   VoltageRange voltage_range;
+  float range_octaves;   // Mates: when above 0, the span in octaves (overrides voltage_range)
   bool register_mode;
   float register_value;
   float spread;

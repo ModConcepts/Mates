@@ -181,7 +181,7 @@ struct Settings {
     float rate;         /* 0..1 knob */
     float t_bias, jitter, gate;
     float spread, x_bias, steps;
-    int x_range;        /* 0 2 oct, 1 5 oct, 2 10 oct (Marbles' +2 V, +5 V, +/-5 V) */
+    int x_range;        /* octaves, 1-10: 0 V up to +n V, past 5 reaching below 0 V (10 is Marbles' +/-5 V) */
     int scale;          /* 0..5 */
     float deja_vu, length;
     int dv_t, dv_x;     /* deja vu on for the t / X section */
@@ -242,7 +242,8 @@ public:
 
         marbles::GroupSettings x, y;
         x.control_mode = marbles::CONTROL_MODE_IDENTICAL;
-        x.voltage_range = marbles::VoltageRange(s.x_range);
+        x.voltage_range = marbles::VOLTAGE_RANGE_FULL;
+        x.range_octaves = (float)s.x_range;
         x.register_mode = false;
         x.register_value = 0.f;
         x.spread = s.spread;
@@ -255,6 +256,7 @@ public:
         x.ratio.q = 1;
         y = x;
         y.voltage_range = marbles::VOLTAGE_RANGE_FULL;
+        y.range_octaves = 0.f;
         y.spread = 0.5f;
         y.bias = 0.5f;
         y.steps = 0.5f;

@@ -151,7 +151,8 @@ public:
         if (slash != std::string::npos) file = file.substr(slash + 1);
         // "TX1": saved with the Turing X page, so FG5's old keys hold Turing X slots (see loadExtraState)
         // "FL2": saved with FG B as the VCA and without FLTR's FM (1.0.1)
-        const std::string blob = std::string("MPAL1") + '\0' + c->name + '\0' + file + '\0' + "TX1" + '\0' + "FL2" + '\0';
+        // "TR2": TURING's Range in single octaves, 1-10 (1.0.1; before it was 2, 5 or 10)
+        const std::string blob = std::string("MPAL1") + '\0' + c->name + '\0' + file + '\0' + "TX1" + '\0' + "FL2" + '\0' + "TR2" + '\0';
         out.insert(out.end(), blob.begin(), blob.end());
     }
 
@@ -173,6 +174,17 @@ public:
         for (size_t i = 0; i + 4 <= size; ++i)
             if (std::memcmp(data + i, "FL2", 4) == 0) { fl2 = true; break; }
         if (!fl2) migrateFilter();
+        bool tr2 = false;
+        for (size_t i = 0; i + 4 <= size; ++i)
+            if (std::memcmp(data + i, "TR2", 4) == 0) { tr2 = true; break; }
+        const bool ours = size >= 6 && std::memcmp(data, "MPAL1", 6) == 0;   // only a project Mates saved
+        if (ours && !tr2)
+        {
+            // TURING's Range was 2 / 5 / 10 Oct (0, 1, 2); it is now 1-10 Oct (0-9)
+            static const float kOld[3] = {1.f, 4.f, 9.f};
+            set(P_MRB_RANGE, kOld[std::min(std::max(getInt(P_MRB_RANGE), 0), 2)]);
+            notifyHostParameterChanged(P_MRB_RANGE);
+        }
         if (size < 6 || std::memcmp(data, "MPAL1", 6) != 0) return;
         const char* p = reinterpret_cast<const char*>(data) + 6;
         const char* end = reinterpret_cast<const char*>(data) + size;
@@ -367,9 +379,9 @@ private:
     void writeMrblesDisplays(bool force, bool live)
     {
         const bool on = getInt(P_MRB_ON) > 0;
-        const int range = getInt(P_MRB_RANGE);
-        const float vmin = range == 2 ? -5.0f : 0.0f;
-        const float vmax = range == 0 ? 2.0f : 5.0f;
+        const int octaves = tings::mrb_octaves(core_);
+        const float vmin = tings::mrb_vlow(octaves);
+        const float vmax = vmin + (float)octaves;
         for (int k = 0; k < 16; ++k)
         {
             int frame = 0;

@@ -44,7 +44,7 @@ OPTS = {
     "trange": ["/4", "x1", "x4"],
     "tmode": ["Coin", "Clusters", "Drums", "Divide", "3 States", "Markov"],
     "mscale": ["Major", "Minor", "Penta", "Pelog", "Bhairav", "Shri"],
-    "mrange": ["2 Oct", "5 Oct", "10 Oct"],
+    "mrange": ["%d Oct" % n for n in range(1, 11)],   # 1.0.1: every octave (was 2, 5, 10)
     "bypass": ["Bypass", "On"],
     "rmode": ["BP2", "LP2", "LP4", "HP2", "BP4"],   # BP4 appended: saved modes keep their values
     "rplon": ["Bypass", "HQ", "Eco"],
