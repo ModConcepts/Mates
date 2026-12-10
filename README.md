@@ -5,15 +5,27 @@
 Mates — a Eurorack-inspired instrument for the MPC and a love-letter to Mutable Instruments, built with Akai's MPC Plugin SDK (MPC OS 3.10.1 or later).
 
 - MOSC: a macro oscillator built on Émilie Gillet's Plaits engine, playing custom builds made with Rubato Audio's Plaits Palette. Design a build in your browser or on your phone, save its configuration into Mates' Palette folder, and switch between builds instantly. The stock firmware includes a bank of models from Rings, alongside firmware features added by Rubato (e.g. such as ability to allocate the Aux to stereo or sub oscillator).
-- FLTR: Mutable Instruments Ripples v2, modelled from its circuit and checked against a simulation of its schematic, with two function generators routable to its controls.
+- FLTR: Mutable Instruments Ripples v2, modelled from its circuit and checked against a simulation of its schematic, with a function generator on the filter and a VCA after it.
 - GRAIN: a granular processor based on Beads.
 - ROUTING: a modulation matrix for the four function generators (FG's second page) and the Turing machine (TURING's second page); almost every parameter is a destination.
 - FG: four function generators inspired by Make Noise Maths.
 - TURING: Marbles' random sequencer adapted for the MPC, playing up to three voices or modulating anything: a generative dream.
 
-Plaits, Rings, Beads and Marbles DSP by Émilie Gillet, used under the MIT licence. Free and open source (MIT). Mates is an independent project, not affiliated with or endorsed by Mutable Instruments, RMake Noise or Akai Professional. Rubato Audio has been contacted and shout-out for their support on this.
+Plaits, Rings, Beads and Marbles DSP by Émilie Gillet, used under the MIT licence. Free and open source (MIT). Mates is an independent project, not affiliated with or endorsed by Mutable Instruments, Make Noise or Akai Professional. Rubato Audio has been contacted and shout-out for their support on this.
 
 The source is at [github.com/ModConcepts/Mates](https://github.com/ModConcepts/Mates). Mates is free and open source, and stays that way. If it earns a place in your beats, you can support ModConcepts with a tip on **[Ko-fi](https://ko-fi.com/E2O82BZ5D8)**: it keeps the updates coming.
+
+## What's new in 1.1.0
+
+- **A new look**: every page is a row of Eurorack-style modules, one Q-Link bank to a module or a block of one.
+- **FLTR** is the Ripples v2 filter modelled from its circuit (BP2, BP4, LP2, LP4, HP2), with BYPASS / ECO / HQ. Key tracking is a knob from 0 to 100%. FG B is now a **VCA** after the filter (AD, or Hold while the note is held); the FM knob is gone, as FG A's depth does that job.
+- **MOSC**: each knob says what it does on the current engine, right above it; the Palette **Build** list is on page 1, and Poly / Trig move to page 2.
+- **TURING**: its OFF / NOTE / MOD switch is at the top right of every page (OFF by default), and Range steps through every octave from 1 to 10.
+- **Pages**: FG's routing and TURING's X slots are each their key's second page.
+- **Defaults**: every generator's rise starts at 0; FG A's depth starts halfway and the VCA's all the way.
+- **Fix**: AUX's sub-oscillator now always goes through the low-pass gate (behind the drum, modal, string and Rings engines it used to drone on).
+
+Projects saved with 1.0 open as they were: FG B's routing and the FM amount move onto FG A when it is free, the VCA starts open, and TURING keeps its range.
 
 ## Plaits Palette builds
 
@@ -92,9 +104,9 @@ Sync is one knob. Hard left is free-running, and a note starts the rise. Turning
 
 ## The MPC screen
 
-Five function keys: MOSC, FLTR and GRAIN in signal order, then TURING and FG; MOSC, TURING and FG have a second page (press the key again): MOSC's settings, TURING's X slots and FG's routing. Every page is built from blocks of four, and each block is one Q-Link bank, so on a four-knob MPC (Live III, Live II, One) the Q-Link button steps through the blocks and the MPC frames the one under your hand. Touching a control on screen jumps the Q-Links to its bank. Double-tap a knob for the large editor. Stepped settings (poly, trig, the options, mix, loop) are touch buttons.
+Five function keys: MOSC, FLTR and GRAIN in signal order, then TURING and FG; MOSC, TURING and FG have a second page (press the key again; the two dots at the top say which page you are on): MOSC's settings, TURING's X slots and FG's routing. Every page is a row of modules. TURING's OFF / NOTE / MOD switch is at the top right of every page. Every page is built from blocks of four, and each block is one Q-Link bank, so on a four-knob MPC (Live III, Live II, One) the Q-Link button steps through the blocks and the MPC frames the one under your hand. Touching a control on screen jumps the Q-Links to its bank. Double-tap a knob for the large editor. Stepped settings (poly, trig, the options, mix, loop) are touch buttons.
 
-**MOSC**, the oscillator. Plaits' column of eight lights with the slot lit in its bank's colour, the engine's name and what it is, and its OUT (bright) and AUX (blue) waveforms at the current Timbre and Morph, drawn from Mates' own engines. Beside it, **On this engine**: what Harmonics, Timbre, Morph and Twist do on this engine, each with a bar for its knob, and what AUX carries. The bank row has a button for each of the build's banks and the Rings bank, the playing one lit: tap one to play that bank's first slot. **ALL 40 SLOTS** (or a tap on the slot display) opens the model picker, the build's slots in a column per bank (tap a slot to play it, DONE to close). The page takes the bank's colour. The Model knob's readout names the slot and engine (G1 Virtual Analog). Banks, as rows:
+**MOSC**, the oscillator. Plaits' column of eight lights with the slot lit in its bank's colour, the engine's name and what it is, and its OUT (bright) and AUX (blue) waveforms at the current Timbre and Morph, drawn from Mates' own engines. Under the names of Harmonics, Timbre, Morph and Twist, the page says what each does on this engine, and the right of the display says what AUX carries. The bank row has a button for each of the build's banks and the Rings bank, the playing one lit: tap one to play that bank's first slot. **ALL 40 SLOTS** (or a tap on the slot display) opens the model picker, the build's slots in a column per bank (tap a slot to play it, DONE to close). The page takes the bank's colour. The Model knob's readout names the slot and engine (G1 Virtual Analog). Banks, as rows:
 
 | Bank | 1 | 2 | 3 | 4 |
 | --- | --- | --- | --- | --- |
@@ -103,7 +115,9 @@ Five function keys: MOSC, FLTR and GRAIN in signal order, then TURING and FG; MO
 
 Grain D/W is the same control as DRY/WET on the GRAIN page. It starts at zero (fully dry); it is heard while GRAIN is switched on.
 
-**MOSC, second page** (press MOSC again): the low-pass gate drawn large; the **Palette Build** box (the build playing, where it is, its slots and chord tables, whether Mates has all its engines, and the **Builds** and **Reload** buttons); and Palette's options. **Builds** opens a panel of the builds on the MPC's drives, up to eight, newest first after the built-in one, each with where it is, its slots, tables and when it was saved, and the one playing lit; tap one to play it. While the list is short, the panel also shows how to send a build. Banks, as rows:
+**Build**, beside Macro Osc: the build playing (its slots and chord tables) and a list of the builds on the MPC's drives, up to eight, newest first after the built-in one, the one playing lit; tap one to play it. **Reload** looks on the drives again. With no builds found, it says how to send one.
+
+**MOSC, second page** (press MOSC again): the low-pass gate drawn large, the envelope amounts, the voice (Poly and Trig) and Palette's options. Banks, as rows:
 
 | Bank | 1 | 2 | 3 | 4 |
 | --- | --- | --- | --- | --- |
@@ -119,7 +133,7 @@ Grain D/W is the same control as DRY/WET on the GRAIN page. It starts at zero (f
 
 **Notes** (the orange button at the top of a slot's picker) makes that slot's output play MOSC instead: each trigger of its t strikes a note at its X's pitch above the root, as in NOTE mode, and the slot's depth and shape are not used. It works in both modes, so MOD with one slot on Notes is a Note + Mod set-up: say X1 plays the notes while X2 and X3 move the filter and the grains. In NOTE mode a Notes slot adds its output to those Polyphony plays. While any output plays notes, keys and pads set the root.
 
-**TURING**, Marbles' random engine playing Mates, for generative, Turing-machine-style sequences. It is Marbles' own t and X generators and quantiser, with all three trigger outputs (t1, t2, t3) and all three CV outputs (X1, X2, X3; X1 steps with t1, X2 with t2, X3 with t3). The header sets its mode:
+**TURING**, Marbles' random engine playing Mates, for generative, Turing-machine-style sequences. It is Marbles' own t and X generators and quantiser, with all three trigger outputs (t1, t2, t3) and all three CV outputs (X1, X2, X3; X1 steps with t1, X2 with t2, X3 with t3). The OFF / NOTE / MOD switch at the top right of every page sets its mode (OFF in a new project):
 
 - **OFF**: keys and pads play as usual.
 - **NOTE**: TURING plays the notes, and a key or pad you play sets the root it plays above instead of sounding. How many outputs play follows Polyphony: Poly 1, t1 at X1's pitch; Poly 2, t1/X1 and t2/X2, each its own voice; Poly 4, t1/X1, t2/X2 and t3/X3 (the fourth voice lets a released note ring on). As on the module, t2 is the master clock, so it fires on every step; in Coin mode t1 and t3 share the steps between them. The outputs that are not playing still reach TURING's X slots (its second page). The legend above the sequence says which output plays which voice.
@@ -128,7 +142,7 @@ Grain D/W is the same control as DRY/WET on the GRAIN page. It starts at zero (f
 The controls:
 
 - **t** (triggers): Rate, Bias (how often a step fires), Jitter, and Gate (note length, which matters for the Bow exciter); trigger modes Coin, Clusters, Drums, Divide, 3 States and Markov; range ÷4 / ×1 / ×4. The clock is Marbles' own, or eighth notes from the MPC's transport, which Rate then divides or multiplies.
-- **X** (pitch): Spread, Bias and Steps (smooth to quantised), Range (2, 5 or 10 octaves above the root, Marbles' +2 V, +5 V and ±5 V), and Marbles' six scales.
+- **X** (pitch): Spread, Bias and Steps (smooth to quantised), Range (1 to 10 octaves: up to 5 it spans the octaves above the root, past that it reaches below it too; 2, 5 and 10 are Marbles' +2 V, +5 V and ±5 V), and Marbles' six scales.
 - **Déjà vu**: the amount (random at the left, a locked loop at noon, the loop shuffled to the right) and the loop Length, with LOCK t and LOCK X choosing which section loops, like Marbles' two déjà vu buttons.
 
 The sequence picture is a ring of the last 16 steps: marbles are pitches (X1 blue, X2 teal, X3 violet), the blocks in the t1 (orange), t2 (yellow) and t3 (pink) rows are steps that fired, and the purple band is the déjà vu loop. Banks, as rows:
@@ -139,23 +153,24 @@ The sequence picture is a ring of the last 16 steps: marbles are pitches (X1 blu
 | 2 | Spread | X Bias | Steps | Range |
 | 3 | Déjà vu | Length | | |
 
-**FLTR**, a 4-pole filter after the oscillator: Mutable Instruments Ripples v2, modelled from its circuit (the netlist read from Émilie Gillet's published PCB files, v9.0). Its four poles are V2164 VCA cells into integrators; the resonance runs through an LM13700 OTA that the input goes through too, so the bass stays at any resonance and the OTA's saturation sets how it self-oscillates; the input gain stage clips softly on zeners, and the LP output passes through a second OTA VCA. The model is checked against a transistor- and op-amp-level simulation of that netlist (`tools/ripples_reference/`). The output chain is MOSC → FLTR → GRAIN → Reverb → out. It starts on, wide open (Freq at the top, Res and Drive at zero, Mix full), so it is clean until you turn it down.
+**FLTR**, a 4-pole filter after the oscillator: Mutable Instruments Ripples v2, modelled from its circuit (the netlist read from Émilie Gillet's published PCB files, v9.0). Its four poles are V2164 VCA cells into integrators; the resonance runs through an LM13700 OTA that the input goes through too, so the bass stays at any resonance and the OTA's saturation sets how it self-oscillates; the input gain stage clips softly on zeners, and the LP output passes through a second OTA VCA. The model is checked against a transistor- and op-amp-level simulation of that netlist (`tools/ripples_reference/`). The output chain is MOSC → FLTR → VCA → GRAIN → Reverb → out. It starts on, wide open (Freq at the top, Res and Drive at zero, Mix full), so it is clean until you turn it down.
 
-- **BYPASS / ECO / HQ** in the header: HQ runs the circuit at 4x the sample rate (31 samples of latency), ECO at 2x (15 samples, about a third of the CPU); Mix's dry signal is delayed to match.
+- **BYPASS / ECO / HQ**: HQ runs the circuit at 4x the sample rate (31 samples of latency), ECO at 2x (15 samples, about a third of the CPU); Mix's dry signal is delayed to match.
 
 - **Modes**: BP2 and BP4 (band-pass), LP2 and LP4 (low-pass, 12 and 24 dB/oct) and HP2 (high-pass): Ripples v2's three outputs with its 2-pole / 4-pole switch.
-- **Freq** (20 Hz to 20 kHz), **Res** (Ripples' resonance knob: it self-oscillates from about three quarters up), **Drive** (Ripples' input gain, +0 to +20 dB into its zener soft clipping; the output is scaled back so it does not get louder) and **Mix**. Key tracking (off, 50%, 100%) makes the cutoff follow the notes; **FM** brings FG B into the cutoff.
-- **FG A** and **FG B** are the page's own function generators (Rise, Fall, Slope, Depth), fired by every note, TURING's included, or free-running with LOOP. Each goes to the cutoff (FREQ), the resonance (RES), the drive (DRIVE), the FM amount (FM) or the mix (MIX).
+- **Freq** (20 Hz to 20 kHz), **Res** (Ripples' resonance knob: it self-oscillates from about three quarters up), **Drive** (Ripples' input gain, +0 to +20 dB into its zener soft clipping; the output is scaled back so it does not get louder) and **Mix**. **Key Track** is a knob from 0 to 100%: how far the cutoff follows the notes.
+- **FG A** is the filter's own function generator (Rise, Fall, Slope, Depth), fired by every note, TURING's included, or free-running with LOOP. It goes to the cutoff (FREQ), the resonance (RES), the drive (DRIVE) or the mix (MIX).
+- **VCA** (FG B) shapes the level after the filter, one for all voices. AD runs rise then fall on each note; HOLD WHILE HELD stays up while a note is held, then falls. Depth at full right is a full envelope, 0 leaves the VCA open, and left of 0 ducks the sound on each note. LOOP turns it into a tremolo.
 
-The page has no graph, so the knobs are big: the filter's four along the top (with FM beside them), FG A and FG B under. Banks, as rows:
+Three modules: Filter, FG A and VCA. Banks, as rows:
 
 | Bank | 1 | 2 | 3 | 4 |
 | --- | --- | --- | --- | --- |
 | 1 | Freq | Res | Drive | Mix |
 | 2 | FG A Rise | FG A Fall | FG A Slope | FG A Depth |
-| 3 | FG B Rise | FG B Fall | FG B Slope | FG B Depth |
+| 3 | VCA Rise | VCA Fall | VCA Slope | VCA Depth |
 
-**GRAIN**, Mutable Instruments Beads' granular processor, after the filter and before the reverb. It is Beads' own code: its grain engine, its four quality modes and its delay mode, without its reverb, because GRAIN feeds Mates' Beads reverb instead (GRAIN's REVERB knob is the same control as MOSC's). A new instance starts with it on, as Beads' delay (SIZE fully clockwise) with SEED on NOTE: in delay mode Beads takes its delay time from the seed, so the echoes follow the time between the notes you play (MPC CLOCK locks them to the MPC's eighth notes instead), and DENSITY picks a multiple or division of that time. The page's header switches GRAIN on or off. FREEZE stops recording, so the grains keep reading the audio already in the buffer.
+**GRAIN**, Mutable Instruments Beads' granular processor, after the filter and before the reverb. It is Beads' own code: its grain engine, its four quality modes and its delay mode, without its reverb, because GRAIN feeds Mates' Beads reverb instead (GRAIN's REVERB knob is the same control as MOSC's). A new instance starts with it on, as Beads' delay (SIZE fully clockwise) with SEED on NOTE: in delay mode Beads takes its delay time from the seed, so the echoes follow the time between the notes you play (MPC CLOCK locks them to the MPC's eighth notes instead), and DENSITY picks a multiple or division of that time. BYPASS / ON switches GRAIN off or on. FREEZE stops recording, so the grains keep reading the audio already in the buffer.
 
 - **Grains**: TIME (how far back in the buffer the grains read), SIZE (grain length; below a third the grains play backwards, and fully clockwise turns GRAIN into Beads' delay), SHAPE (Square, Decay, Bell, Reverse) and PITCH (±2 octaves, with flat spots at the unison, 1, 3, 4, 7, 12 and 24 semitones, as on the module).
 - **Random**: Beads' four amount knobs. Right of noon every grain takes a random value around the knob above; left of noon only some grains do.
