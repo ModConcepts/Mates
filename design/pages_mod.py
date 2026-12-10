@@ -110,7 +110,7 @@ def tab(skin, name, fn_key, comps, qbounds, sub=0):
     if closed:
         for c in hdr:
             c["bounds"]["additionalInvalidatingHandles"].append(closed)
-    comps[1:1] = hdr
+    comps += hdr   # last, so no page background (MOSC has one per bank) covers it
     B.tab(skin, name, fn_key, comps, qbounds, sub=sub)
 
 
