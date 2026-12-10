@@ -10,6 +10,6 @@
   "category": "Synth",
   "file32": "VST/mates-arm32.so",
   "file64": "VST/mates-arm64.so",
-  "description": "Plaits macro oscillator playing a Plaits Palette build, from pads and MIDI, with a Ripples-style filter, a Beads granular processor and the Beads reverb, Maths-style function generators and a Marbles-style random sequencer. Plaits, Braids, Beads and Marbles by Emilie Gillet, MIT.",
+  "description": "Macro oscillator playing Rubato Audio's Plaits Palette builds from pads and MIDI, through a circuit-modelled analog multi-mode filter, a VCA, a granulator and reverb, with four function generators and a Turing machine-style sequencer / random modulator that can be assigned anywhere. DSP code by Emilie Gillet, MIT.",
   "license": "MIT"
 }

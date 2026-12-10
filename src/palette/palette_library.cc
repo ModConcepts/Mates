@@ -190,6 +190,8 @@ void Library::Run() {
         std::vector<BuildEntry> list = List();
         int pick = -1;
         if (find) {
+            // 1.0 called the built-in build "Plaits"; it is "Stock" now.
+            if (file.empty() && name == "Plaits") name = builtin().name;
             // A project's build: the same file first, else the same name.
             for (size_t i = 0; i < list.size() && pick < 0; ++i)
                 if (!file.empty() && list[i].file == file && list[i].name == name) pick = (int)i;

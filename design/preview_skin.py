@@ -215,7 +215,7 @@ def display_text(key, v):
             names = ["Modal", "Sympathetic", "String", "FM Voice", "Quantized", "String+Verb"]
             return "M%d Rings %s" % (k - 31, names[min(k - 32, 5)])
         return "%s%d %s" % ("GRAB"[k // 8], k % 8 + 1, slots[k]["engine"].replace("-", " ").title() if k < len(slots) else "")
-    BUILDS = [("Plaits", "BUILT INTO MATES  ·  24 SLOTS  ·  1 TABLE"), ("PlaitsFirmware_1", "WITH MATES  ·  24 SLOTS  ·  4 TABLES"),
+    BUILDS = [("Stock", "BUILT INTO MATES  ·  24 SLOTS  ·  1 TABLE"), ("Bass and Leads", "WITH MATES  ·  24 SLOTS  ·  4 TABLES"),
               ("Dark Bells", "SD CARD  ·  32 SLOTS  ·  6 TABLES  ·  SAVED 05 DEC 14:52"),
               ("Glisson Experiments", "MPC-STICK  ·  24 SLOTS  ·  2 TABLES  ·  3 SILENT  ·  SAVED 05 DEC 14:58")]
     if key.startswith("pal_row"):
@@ -225,7 +225,7 @@ def display_text(key, v):
         n = int(key[7:]) - 1
         return BUILDS[n][1] if n < len(BUILDS) else ""
     if key == "pal_name":
-        return "Plaits"
+        return "Stock"
     if key == "pal_where":
         return "BUILT INTO MATES"
     if key == "pal_slots":
@@ -406,7 +406,7 @@ def main():
         cnv = Image.new("RGBA", (1280, 628), (14, 16, 19, 255))
         render(defs, defs[t["componentName"]], cnv, 0, 0, None, v, {})
         dr = ImageDraw.Draw(cnv)
-        for k, r in enumerate(t["qlinkBoundsData"][:1]):
+        for k, r in enumerate([] if os.environ.get("NOQ") else t["qlinkBoundsData"][:1]):
             x, y, w, h = (float(s) for s in r.split())
             dr.rectangle((x, y, x + w, y + h), outline=(255, 255, 255, 160), width=2)
         sub = t.get("fnKeySubIndex", 0)

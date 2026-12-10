@@ -255,7 +255,7 @@ def knob_head(img, cx, cy, r, label, fn=False, q=None, col=CREAM, qside=False):
 def mosc_bg(b=0):
     hue = M.BANKS[b][1]
     img, d = page_canvas("MOSC · MACRO OSC · ON THIS ENGINE · BUILD", "PRESS MOSC AGAIN: POLY, TRIG, ENVELOPE, OPTIONS", 0)
-    d = module_bg(img, OSC_X, OSC_W, "MACRO OSC", "PLAITS · BY ÉMILIE GILLET", hue)
+    d = module_bg(img, OSC_X, OSC_W, "MACRO OSC", "DSP BY ÉMILIE GILLET", hue)
     x, y, w, h = DISP
     display_box(d, x, y, w, h)
     wx, wy, ww, wh = WAVE
@@ -505,7 +505,7 @@ def rpl_bg():
     text(d, (F_X + 320, 396), "QUALITY", 10, FAINT, "ms", 1.5)
     text(d, (F_X + 320, 462), "HQ 4X · ECO 2X OVERSAMPLED", 9, FAINT, "ms", 1.2)
     A.rrect(d, (F_X + 20, 510, F_X + F_W - 20, 582), 8, fill=A.hexc(DISPLAY_FILL), outline=A.hexc(CARD_LINE))
-    text(d, (F_X + F_W / 2, 538), "CIRCUIT MODELLED FILTER FROM RIPPLES V2", 10, DIM, "ms", 1.8)
+    text(d, (F_X + F_W / 2, 538), "CIRCUIT-MODELLED ANALOG MULTI-MODE FILTER", 10, DIM, "ms", 1.8)
     text(d, (F_X + F_W / 2, 558), "ZENER INPUT · V2164 POLES · OTA RESONANCE · OTA VCA OUT", 9, FAINT, "ms", 1.2,
          "Regular")
     for x, w, title, sub, hue, labels, note in (
