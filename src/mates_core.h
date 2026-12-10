@@ -139,7 +139,8 @@ struct Core {
     float sm_depth[5];
     float sm_mdepth[4][NDEST];  /* routing matrix depths, FG x destination, smoothed */
     float bus_out[NDEST];   /* the mixed modulation that reached each destination last block */
-    int route_moved[8];     /* the parameters ROUTE's slots (FG 0-3, Turing X 4-7) moved last block (-1: none) */
+    int route_moved[16];    /* the parameters ROUTE's slots (FG 0-3, Turing X 4-7, SIGNS lanes 8-15) moved last block (-1: none) */
+    double signs_ph;        /* SIGNS: lane 1's phase, 0..1; lane l is l/8 ahead */
     float xslot_v[4];       /* each Turing X slot's source after its shape (stepped or smoothed) */
     /* MRBLES state */
     float mrb_root;         /* the last MIDI note played while MRBLES runs */
@@ -294,7 +295,7 @@ inline int quartic_dest(const Core *t, int d) {
 /* Display-only parameters, written by the shell for the skin's film strips. */
 inline int is_display_param(int i) {
     return (i >= P_S1_SCOPE && i <= P_S4_SCOPE) || (i >= P_MOSC_WAVE && i <= P_POSITION_OUT) ||
-           (i >= P_SLOT1_ENGINE && i <= P_PAL_SOURCE) || (i >= P_PAL_PLAYING && i <= P_PAL_DET8) ||
+           (i >= P_SPARE1 && i <= P_PAL_SOURCE) || (i >= P_SLOT1_ENG && i <= P_SLOT32_ENG) || (i >= P_PAL_PLAYING && i <= P_PAL_DET8) ||
            (i >= P_MRB_COL1 && i <= P_MRB_DIST) || (i >= P_RPL_SWEEP && i <= P_RPB_SHAPE) ||
            (i >= P_GRN_CLOUD && i <= P_GRN_STRIP) || (i >= P_MRB_L2_1 && i <= P_MRB_X3);
 }
@@ -429,6 +430,14 @@ inline int format_display(int i, float v, float partner, char *buf, int n) {
     }
     if (i == P_RPL_DRIVE) {   /* the input gain stage: 0.3 to 3, so +0 to +20 dB into the zeners */
         snprintf(buf, (size_t)n, "+%d dB", (int)lroundf(20.f * clampf(v, 0.f, 1.f)));
+        return 1;
+    }
+    if (i == P_SIGNS_RATE) {
+        snprintf(buf, n, "%.2f Hz", 0.01 * pow(2000.0, (double)clampf(v, 0.f, 1.f)));
+        return 1;
+    }
+    if (i == P_SIGNS_DEPTH || i == P_LANE_AMT || (i >= P_LANE1_AMT && i <= P_LANE8_AMT)) {
+        snprintf(buf, n, "%d%%", (int)lroundf(v * 100.f));
         return 1;
     }
     if (i == P_RPL_KEY) {     /* 0..2 is 0..100% */
@@ -1406,7 +1415,7 @@ inline void run_block(Core *t) {
      * the whole knob), so everything that reads it, its picture included, follows. Two slots
      * on one target add up. A target a slot leaves goes back to its knob. */
     float pitch_mod = bus[0];                  /* semitones / 48 */
-    for (int k = 0; k < 8; k++)
+    for (int k = 0; k < 16; k++)
         if (t->route_moved[k] >= 0) t->p[t->route_moved[k]] = t->base[t->route_moved[k]];
     /* ROUTE's second page: the Turing X slots, X1-X3 (last block's) through each slot's
      * shape and depth, onto the same destinations, added to whatever the FG slots put there. */
@@ -1421,13 +1430,37 @@ inline void run_block(Core *t) {
             xm[k] = t->xslot_v[k];
         }
     }
-    for (int k = 0; k < 8; k++) {
-        int i = k < 4 ? route_target(t, k) : xslot_target(t, k - 4);
+    /* SIGNS: eight sines 45 degrees apart at one rate (0.01 to 20 Hz, or locked to the MPC's
+     * tempo, rounded to a power-of-two number of beats), one depth, each lane to any of
+     * ROUTE's destinations with its own amount. */
+    {
+        double hz = 0.01 * pow(2000.0, (double)clampf(t->p[P_SIGNS_RATE], 0.f, 1.f));
+        if ((int)lroundf(t->base[P_SIGNS_SYNC]) == 1) {
+            double bpm = t->bpm > 1.0 ? t->bpm : 120.0;
+            double beats = clampf((float)(bpm / 60.0 / hz), 0.25f, 64.f);
+            beats = exp2(round(log2(beats)));
+            if (t->have_clock && t->bpm > 1.0 && t->ppq >= 0) t->signs_ph = fmod(t->ppq / beats, 1.0);
+            else t->signs_ph += (double)dt * bpm / 60.0 / beats;
+        } else
+            t->signs_ph += (double)dt * hz;
+        t->signs_ph -= floor(t->signs_ph);
+    }
+    const float signs_depth = clampf(t->p[P_SIGNS_DEPTH], 0.f, 1.f);
+    for (int k = 0; k < 16; k++) {
+        int i;
+        if (k < 4) i = route_target(t, k);
+        else if (k < 8) i = xslot_target(t, k - 4);
+        else i = ROUTE_TARGET[clampi((int)lroundf(t->base[P_LANE1_DEST + k - 8]), 0, ROUTE_TARGET_N - 1)];
         t->route_moved[k] = -1;
         if (i < 0) continue;
         float m;
         if (k < 4) m = bus[1 + k];
-        else {
+        else if (k >= 8) {
+            float a = t->base[P_LANE1_AMT + k - 8] * signs_depth;
+            if (fabsf(a) < 1e-4f) continue;
+            double ph = t->signs_ph + (double)(k - 8) * 0.125;
+            m = sinf(6.2831853f * (float)(ph - floor(ph))) * atten_law(a, i == P_COARSE);
+        } else {
             float a = t->base[XSLOT_DEPTH[k - 4]];
             if (fabsf(a) < 1e-4f) continue;
             m = xm[k - 4] * atten_law(a, i == P_COARSE);
@@ -1717,7 +1750,8 @@ inline void reset(Core *t) {
     char *state = (char *)&t->sm_harmonics;
     memset(state, 0, sizeof(Core) - (size_t)(state - (char *)t));
     for (int i = 0; i < P_COUNT; i++) t->p[i] = t->base[i];  /* no modulation left over */
-    for (int k = 0; k < 8; k++) t->route_moved[k] = -1;
+    for (int k = 0; k < 16; k++) t->route_moved[k] = -1;
+    t->signs_ph = 0.0;
     for (int i = 0; i < 4; i++) {
         Voice *v = &t->voice[i];
         /* (not memset: the voice's engines have virtual functions) */

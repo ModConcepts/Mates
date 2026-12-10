@@ -132,6 +132,53 @@ public:
         writeDisplays(true, false);
     }
 
+    // ---- SIGNS RANDOM: a momentary button that deals the 8 lanes 8 different destinations,
+    // musical ones only (not Off, Pitch, Model, Level, Fine, the filter's Mix or the VCA's Depth).
+    uint32_t rng_ = 0x6d617465u;
+    float rnd() { rng_ ^= rng_ << 13; rng_ ^= rng_ >> 17; rng_ ^= rng_ << 5; return (float)(rng_ >> 8) / 16777216.0f; }
+    void signsRandom()
+    {
+        if (getInt(P_SIGNS_RANDOM) == 0) return;
+        std::vector<int> pool;
+        for (int o = 1; o < ROUTE_TARGET_N; ++o)
+        {
+            const int d = ROUTE_TARGET[o];
+            if (d != P_COARSE && d != P_MODEL && d != P_LEVEL && d != P_FINE && d != P_RPL_MIX && d != P_RPB_DEPTH)
+                pool.push_back(o);
+        }
+        for (int l = 0; l < 8 && !pool.empty(); ++l)
+        {
+            const size_t k = (size_t)(rnd() * (float)pool.size()) % pool.size();
+            set(P_LANE1_DEST + l, (float)pool[k]);
+            notifyHostParameterChanged(P_LANE1_DEST + l);
+            pool.erase(pool.begin() + (long)k);
+        }
+        set(P_SIGNS_RANDOM, 0.0f);
+        notifyHostParameterChanged(P_SIGNS_RANDOM);
+    }
+
+    // ---- SIGNS LANE / LANE AMT: Lane picks a lane, Lane Amt edits that lane's amount (so the
+    // eight amounts fit on one Q-Link bank). A change on either side is copied to the other.
+    int laneSeen_ = -1;
+    float laneAmtSeen_ = 0.0f;
+    void syncLane()
+    {
+        const int sel = std::max(0, std::min(7, getInt(P_LANE_SEL) - 1));
+        const float proxy = get(P_LANE_AMT), real = get(P_LANE1_AMT + sel);
+        if (sel != laneSeen_ || (real != laneAmtSeen_ && proxy == laneAmtSeen_))
+        {
+            laneSeen_ = sel;
+            laneAmtSeen_ = real;
+            if (proxy != real) { set(P_LANE_AMT, real); notifyHostParameterChanged(P_LANE_AMT); }
+        }
+        else if (proxy != laneAmtSeen_)
+        {
+            laneAmtSeen_ = proxy;
+            set(P_LANE1_AMT + sel, proxy);
+            notifyHostParameterChanged(P_LANE1_AMT + sel);
+        }
+    }
+
     // The Builds panel's buttons. Called from any thread: only pass the request on.
     void parameterChanged(int index, float v) override
     {
@@ -259,6 +306,9 @@ public:
             // The Builds panel: its buttons are commands, cleared once seen; a build the
             // library has ready goes to the core, which fades over to it.
             if (getInt(P_S5_DEST) != 0) { set(P_S5_DEST, 0.0f); notifyHostParameterChanged(P_S5_DEST); }
+            rng_ += 0x9e3779b9u;   // so each press deals differently, whenever it comes
+            signsRandom();
+            syncLane();
             int row = -1;
             if (const palette::Config* c = lib_.TakeReady(&row))
             {
@@ -427,7 +477,7 @@ private:
         if (gen != palGen_) { palGen_ = gen; palFlip_ ^= 1; force = true; }
         const float flip = (float)palFlip_;
         for (int k = 0; k < palette::MAX_SLOTS; ++k)
-            setDisplay(P_SLOT1_ENGINE + k, tings::display_slot_engine(core_, k), force);
+            setDisplay(P_SLOT1_ENG + k, tings::display_slot_engine(core_, k), force);
         setDisplay(P_PAL_SLOTS, (pc.n_slots / 8) / 4.0f, force);
         setDisplay(P_PAL_TABLES, pc.n_tables / 16.0f + flip * 0.001f, force);
         setDisplay(P_PAL_SOURCE, (pc.unknown ? 0.5f : 0.0f) + flip * 0.25f, force);

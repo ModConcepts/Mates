@@ -450,7 +450,7 @@ def model_picker(skin):
                 comps.append(image_entry(skin.image("mpk_rings_%d.png" % r, name), x + 56, y, MPK_CW - 64, MPK_CH,
                                          inval=need))
             else:
-                comps.append(view(skin, "mpk_names.png", nm, NE, x + 56, y, "slot%d_engine" % (s + 1), inval=need))
+                comps.append(view(skin, "mpk_names.png", nm, NE, x + 56, y, "slot%d_eng" % (s + 1), inval=need))
             c = button(skin, "mpk_%d_on.png" % s, mpick_glass(s, MPK_CW, MPK_CH, True), "mpk_%d_off.png" % s,
                        mpick_glass(s, MPK_CW, MPK_CH, False), s, N_MODEL, x, y, "model")
             c["bounds"]["additionalInvalidatingHandles"] += need
@@ -1839,6 +1839,8 @@ def qlinks():
     grain = qlink_row_map([["grn_time", "grn_size", "grn_shape", "grn_pitch"],
                            ["grn_time_rnd", "grn_size_rnd", "grn_shape_rnd", "grn_pitch_rnd"],
                            ["grn_density", "grn_feedback", "grn_mix", "spring"]])
+    signs = qlink_row_map([["signs_rate", "signs_depth", "lane_sel", "lane_amt"],
+                           ["lane%d_dest" % n for n in range(1, 5)], ["lane%d_dest" % n for n in range(5, 9)]])
     program = ["model", "harmonics", "timbre", "morph", "twist", "coarse", "grn_mix", "spring",
                "s1_attack", "s2_attack", "s3_attack", "s4_attack", "s1_decay", "s2_decay", "s3_decay", "s4_decay"]
     return {
@@ -1853,6 +1855,7 @@ def qlinks():
             {"Tab": 4, "SubTab": 2, "Bank Direction": "RowTopDown", "Q-Links": route_x},
             {"Tab": 5, "SubTab": 1, "Bank Direction": "Column", "Q-Links": fg},
             {"Tab": 5, "SubTab": 2, "Bank Direction": "Column", "Q-Links": route},
+            {"Tab": 6, "SubTab": 1, "Bank Direction": "RowTopDown", "Q-Links": signs},
         ]},
         "Program Mode Q-Links": {"Q-Link %d" % (i + 1): PIDX[k] for i, k in enumerate(program)},
     }
@@ -1877,6 +1880,8 @@ def main():
     print("FG ...", flush=True)
     build_fg(skin)
     build_route(skin)
+    print("SIGNS ...", flush=True)
+    build_signs(skin)
     tui = {"pageData": {
         "version": 1,
         "componentDefinitions": {

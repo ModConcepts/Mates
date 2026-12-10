@@ -29,7 +29,7 @@ def install(b):
     b.route_background = route_bg
     b.route_x_background = route_x_bg
     return dict(mosc=build_mosc, mosc_set=build_mosc_set, riple=build_riple, grain=build_grain,
-                mrbles=build_mrbles, route_x=build_route_x, fg=build_fg, route=build_route)
+                mrbles=build_mrbles, route_x=build_route_x, fg=build_fg, route=build_route, signs=build_signs)
 
 
 # ====================================================================== drawing
@@ -106,7 +106,8 @@ def turing_header(skin):
 def tab(skin, name, fn_key, comps, qbounds, sub=0):
     """Every page: TURING's switch in the header (hidden, like the page, under a picker)."""
     hdr = turing_header(skin)
-    closed = {("MOSC", 0): B.MPICK_CLOSED, ("FG", 1): B.PICK_CLOSED, ("TURING", 1): B.XPICK_CLOSED}.get((name, sub))
+    closed = {("MOSC", 0): B.MPICK_CLOSED, ("FG", 1): B.PICK_CLOSED, ("TURING", 1): B.XPICK_CLOSED,
+              ("SIGNS", 0): LPICK_CLOSED}.get((name, sub))
     if closed:
         for c in hdr:
             c["bounds"]["additionalInvalidatingHandles"].append(closed)
@@ -917,3 +918,168 @@ def build_route(skin):
     comps += B.route_pickers(skin)
     q = [(mod_x(4, g)[0] + 4, FG_ROW0 - 34, mod_x(4, g)[1] - 8, 4 * FG_ROWD - 4) for g in range(4)]
     tab(skin, "FG", 4, comps, q, sub=1)
+
+
+# ====================================================================== SIGNS
+# Eight sines 45 degrees apart at one rate and one depth, each lane to any of ROUTE's
+# destinations (from ModConcepts Friends). Two modules: SIGNS (the sines, sync, Rate, Depth
+# and the Lane / Lane Amt pair) and DESTINATIONS (the eight lanes, each opening the
+# destination picker, and RANDOM).
+SIGNS_C = "#3DD6C6"
+LANE_COLS = ["#4FD1C5", "#5AB0FF", "#8C9BFF", "#C9A0FF", "#FF6FB5", "#FF7A59", "#F5C542", "#A8E05F"]
+SG_X, SG_W = 22, 396
+DS_X = SG_X + SG_W + 18
+DS_W = 1258 - DS_X
+SG_DISP = (42, 124, 356, 96)
+SG_SYNC_Y = 236
+SG_KX = (SG_X + 99, SG_X + 297)
+SG_KY = (356, 504)
+LN_CW = (DS_W - 60) / 2
+LN_Y0, LN_DY, LN_H = MOD_Y + 90, 64, 56
+RND_W, RND_H, RND_Y = 560, 120, 452
+LPICK = "Local/9/lanePick"
+LPICK_CLOSED = "IndexedEnabling/0/9/" + LPICK
+
+
+def lane_xy(i):
+    c, r = divmod(i, 4)
+    return DS_X + 20 + c * (LN_CW + 20), LN_Y0 + r * LN_DY
+
+
+def signs_bg():
+    img, d = page_canvas("SIGNS", None, None)
+    d = module_bg(img, SG_X, SG_W, "SIGNS", "8 SINES · ONE RATE", SIGNS_C)
+    x, y, w, h = SG_DISP
+    display_box(d, x, y, w, h)
+    for l in range(8):
+        pts = []
+        for k in range(161):
+            t = k / 160
+            yy = y + h / 2 - (h / 2 - 12) * math.sin(2 * math.pi * (1.5 * t + l / 8))
+            pts.append(((x + 10 + (w - 20) * t) * S, yy * S))
+        d.line(pts, fill=A.hexc(LANE_COLS[l])[:3] + (210,), width=int(1.6 * S), joint="curve")
+    text(d, (SG_X + 24, SG_SYNC_Y + 20), "SYNC", 10, FAINT, "ls", 1.5)
+    for i, (lab, col, q) in enumerate([("RATE", SIGNS_C, (1, 1)), ("DEPTH", SIGNS_C, (1, 2)),
+                                       ("LANE", CREAM, (1, 3)), ("LANE AMT", CREAM, (1, 4))]):
+        knob_bg(img, SG_KX[i % 2], SG_KY[i // 2], 34, lab, col, q)
+    d = module_bg(img, DS_X, DS_W, "DESTINATIONS", "8 LANES · ANY PARAMETER", SIGNS_C)
+    for c in range(2):
+        x0, _ = lane_xy(c * 4)
+        text(d, (x0, LN_Y0 - 10), "Q%d · LANES %d–%d" % (c + 2, c * 4 + 1, c * 4 + 4), 10, FAINT, "ls", 2.0, "Bold")
+    for i in range(8):
+        lx, ly = lane_xy(i)
+        A.rrect(d, (lx, ly, lx + LN_CW, ly + LN_H), 10, fill=A.hexc(CARD_FILL), outline=A.hexc(CARD_LINE))
+        d.ellipse([(lx + 12) * S, (ly + 16) * S, (lx + 36) * S, (ly + 40) * S], fill=A.hexc(LANE_COLS[i]))
+        text(d, (lx + 24, ly + 28), str(i + 1), 12, "#0B0D10", "mm", 0, "Bold")
+    text(d, (DS_X + DS_W / 2, LN_Y0 + 4 * LN_DY + 14), "TAP A LANE TO PICK WHERE IT GOES · LANE AND LANE AMT SET EACH LANE'S AMOUNT",
+         9, FAINT, "ms", 1.4)
+    return img
+
+
+def random_button(w, h, on):
+    img = A.canvas(w, h)
+    d = ImageDraw.Draw(img)
+    ink = A.hexc("#0B0D10") if on else A.hexc(SIGNS_C)
+    A.rrect(d, (0.5, 0.5, w - 0.5, h - 0.5), 12, fill=A.hexc(SIGNS_C if on else DISPLAY_FILL), outline=A.hexc(SIGNS_C), width=1.5)
+    x0 = (w - 370) / 2
+    cx, cy, r = x0 + 40, h / 2, 30
+    A.rrect(d, (cx - r, cy - r, cx + r, cy + r), 10, outline=ink, width=3)
+    for px, py in ((-13, -13), (13, -13), (0, 0), (-13, 13), (13, 13)):
+        d.ellipse([(cx + px - 5) * S, (cy + py - 5) * S, (cx + px + 5) * S, (cy + py + 5) * S], fill=ink)
+    text(d, (x0 + 100, h / 2 - 10), "RANDOM", 28, ink, "lm", 4.0, "Bold")
+    text(d, (x0 + 102, h / 2 + 22), "DEAL 8 NEW DESTINATIONS", 11, "#0B0D10" if on else DIM, "lm", 1.6)
+    return A.finish(img)
+
+
+def lane_ring(w, h, col):
+    img = A.canvas(w, h)
+    A.rrect(ImageDraw.Draw(img), (1, 1, w - 1, h - 1), 10, outline=A.hexc(col), width=2.5)
+    return A.finish(img)
+
+
+def lane_button(skin, file, img, bid, x, y, inval=None):
+    """A button that sets the lane picker's UI-only value to bid (0 closed, 1-8 the lane)."""
+    skin.image(file, img)
+    w, h = img.size
+    key = skin.define("llk_%d_%s" % (bid, file), [B.entry("Button", "Button", {
+        "version": 2, "onImage": file, "offImage": file, "buttonId": bid, "numButtonsInGroup": 9,
+        "handleName": "Data", "gestureBehaviour": "Instant"}, 0, 0, w, h)])
+    return B.custom(key, file, x, y, w, h, LPICK, inval=inval)
+
+
+def lane_picker_bg():
+    from PIL import ImageFilter
+    img = A.canvas(W, H, A.BG)
+    img.alpha_composite(signs_bg().filter(ImageFilter.GaussianBlur(4 * S)))
+    img.alpha_composite(Image.new("RGBA", img.size, (6, 7, 9, 205)))
+    d = ImageDraw.Draw(img)
+    A.rrect(d, (20, 14, 1260, 614), 18, fill=A.hexc("#14171B"), outline=A.hexc("#3A404A"))
+    d.line([(40 * S, 72 * S), (1240 * S, 72 * S)], fill=A.hexc("#262B33"), width=S)
+    cells, heads = B.picker_layout()
+    for gname, hue, x in heads:
+        text(d, (x + 2, 92), gname, 12, hue, "lm", 2.5)
+    for o, x, y, w, lab, hue, rowlab in cells:
+        if rowlab:
+            text(d, (x + 2, y - 12), rowlab, 10, hue, "lm", 1, "Bold")
+    text(d, (40, 598), "TAP A DESTINATION TO SEND THE LANE THERE  ·  DONE CLOSES", 10, FAINT, "lm", 1, "Regular")
+    return img
+
+
+def lane_pickers(skin):
+    comps = []
+    cells, _ = B.picker_layout()
+    n = len(B.OPTS["lane1_dest"])
+    bgf = "lane_pick_bg.png"
+    B.save_bg(skin, bgf, lane_picker_bg())
+    for k in range(8):
+        key = "lane%d_dest" % (k + 1)
+        inv = ["IndexedEnabling/%d/9/%s" % (k + 1, LPICK)]
+        comps.append(B.overlay_backdrop(skin, bgf, inv))
+        t = A.canvas(400, 30)
+        tw = ImageDraw.Draw(t)
+        text(tw, (4, 15), "SIGNS · LANE %d DESTINATION" % (k + 1), 15, LANE_COLS[k], "lm", 2.5)
+        comps.append(B.image_entry(skin.image("lane_pick_title_%d.png" % (k + 1), A.finish(t)), 40, 29, 400, 30, inval=inv))
+        c = B.value_label(skin, 450, 30, 560, 28, key, 14, DIM, "left verticallyCentred")
+        c["bounds"]["additionalInvalidatingHandles"] += inv
+        comps.append(c)
+        on = A.chip(96, 36, "OFF", True, CREAM, size=12, radius=8)
+        off = A.chip(96, 36, "OFF", False, CREAM, size=12, radius=8)
+        c = B.button(skin, "lpk_off_on.png", on, "lpk_off_off.png", off, 0, n, 1028, 26, key)
+        c["bounds"]["additionalInvalidatingHandles"] += inv
+        comps.append(c)
+        comps.append(lane_button(skin, "lpk_done.png", A.chip(104, 36, "DONE", True, CREAM, size=13, radius=8), 0,
+                                 1136, 26, inval=inv))
+        for o, x, y, w, lab, hue, _ in cells:
+            on = A.chip(w, B.PICK_BH, lab.upper(), True, hue, size=11 if w < 100 else 12, radius=7)
+            off = A.chip(w, B.PICK_BH, lab.upper(), False, hue, size=11 if w < 100 else 12, radius=7)
+            c = B.button(skin, "lpk_%d_on.png" % o, on, "lpk_%d_off.png" % o, off, o, n, x, y, key)
+            c["bounds"]["additionalInvalidatingHandles"] += inv
+            comps.append(c)
+    return comps
+
+
+def build_signs(skin):
+    comps = [B.image_entry(B.save_bg(skin, "signs_bg.png", signs_bg()), 0, 0, W, H)]
+    first = len(comps)
+    comps += chips(skin, "ssync", "signs_sync", ["FREE", "MPC"], SG_X + 90, SG_SYNC_Y, SG_W - 112, 30, CREAM, 11)
+    for i, (key, col, bip) in enumerate([("signs_rate", SIGNS_C, False), ("signs_depth", SIGNS_C, False),
+                                         ("lane_sel", CREAM, False), ("lane_amt", CREAM, True)]):
+        comps += knob(skin, SG_KX[i % 2], SG_KY[i // 2], 34, key, col, bip, 150, 15)
+    lw = int(LN_CW)
+    for i in range(8):
+        lx, ly = lane_xy(i)
+        sel = ["IndexedEnabling/%d/8/%s" % (i, B.P("lane_sel"))]
+        comps.append(B.image_entry(skin.image("lane_ring_%d.png" % i, lane_ring(lw, LN_H, LANE_COLS[i])), lx, ly, lw, LN_H,
+                                   inval=sel))
+        comps.append(B.value_label(skin, lx + 48, ly + 6, lw - 90, 16, "lane%d_amt" % (i + 1), 11, DIM, "left verticallyCentred"))
+        comps.append(B.value_label(skin, lx + 48, ly + 22, lw - 90, 28, "lane%d_dest" % (i + 1), 17, CREAM,
+                                   "left verticallyCentred"))
+        comps.append(lane_button(skin, "lane_box_%d.png" % lw, B.picker_box(lw, LN_H), i + 1, lx, ly))
+    comps.append(B.toggle(skin, "srand_on.png", random_button(RND_W, RND_H, True), "srand_off.png",
+                          random_button(RND_W, RND_H, False), DS_X + (DS_W - RND_W) / 2, RND_Y, "signs_random"))
+    for c in comps[first:]:
+        c["bounds"]["additionalInvalidatingHandles"].append(LPICK_CLOSED)
+    comps += lane_pickers(skin)
+    q = [(SG_X + 6, SG_KY[0] - 56, SG_W - 12, 300), (DS_X + 12, LN_Y0 - 22, lw + 16, 4 * LN_DY + 8),
+         (DS_X + 32 + lw, LN_Y0 - 22, lw + 16, 4 * LN_DY + 8)]
+    tab(skin, "SIGNS", 5, comps, q)

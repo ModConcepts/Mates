@@ -85,7 +85,7 @@ def compute_display(v, phase=0.3):
         eng = slots[min(slot, len(slots) - 1)]
     v["mosc_engine"] = fv(eng, ne)
     for k in range(gen_params.MAX_SLOTS):
-        v["slot%d_engine" % (k + 1)] = fv(slots[k] if k < len(slots) else 0, ne)
+        v["slot%d_eng" % (k + 1)] = fv(slots[k] if k < len(slots) else 0, ne)
     v["pal_slots"] = (len(slots) // 8) / 4
     v["pal_tables"] = 4 / 16
     v["pal_source"] = 0

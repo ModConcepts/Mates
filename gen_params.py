@@ -345,7 +345,24 @@ for n, default in enumerate(["MOSC Harmonics", "MOSC Timbre", "MOSC Morph", "MOS
 # ---- MOSC's pictures that depend on the Palette build, which only the plugin knows: the
 # engine in every slot (for the model picker), how many slots and chord tables the build has,
 # and whether it came from a file. Written by Mates.cpp.
-PAL_DISPLAY = ["slot%d_engine" % n for n in range(1, MAX_SLOTS + 1)] + ["pal_slots", "pal_tables", "pal_source"]
+# 1.2: these indices held slot1_engine..slot32_engine (display-only). The MPC's screen can
+# set only parameters below 256, so SIGNS took them over (the keys changed, so a project
+# saved before carries nothing into them) and the slot engines moved to the end (slotN_eng).
+#   SIGNS: 8 phase-shifted sines, one rate and one depth, each lane to any ROUTE destination.
+OPTS["ssync"] = ["Free", "MPC"]
+SIGNS_PARAMS = [
+    ("signs_rate", "Signs Rate", "float", (0, 1, 0.515)),     # 0.01 Hz * 2000^v: 0.5 Hz
+    ("signs_depth", "Signs Depth", "float", (0, 1, 0.5)),
+    ("signs_sync", "Signs Sync", "opt", "ssync", "Free"),
+] + [("lane%d_dest" % n, "Lane %d Dest" % n, "opt", "rtarget", "Off") for n in range(1, 9)] + [
+    ("lane%d_amt" % n, "Lane %d Amt" % n, "float", (-1, 1, 1.0)) for n in range(1, 9)] + [
+    ("lane_sel", "Lane", "int", (1, 8, 1, "")),
+    ("lane_amt", "Lane Amt", "float", (-1, 1, 1.0)),
+    ("signs_random", "Signs Random", "opt", "onoff", "Off"),
+] + [("spare%d" % n, "Unused %d" % n, "disp", 0.0, "live") for n in range(1, 11)]
+assert len(SIGNS_PARAMS) == MAX_SLOTS
+PARAMS += SIGNS_PARAMS
+PAL_DISPLAY = ["pal_slots", "pal_tables", "pal_source"]
 for key in PAL_DISPLAY:
     PARAMS.append((key, "View " + key.replace("_", " ").title(), "disp", 0.0, "live"))
 
@@ -368,6 +385,12 @@ MRB_LANE_DISPLAY = (["mrb_l2_%d" % n for n in range(1, 17)] + ["mrb_l3_%d" % n f
                     + ["mrb_x1", "mrb_x2", "mrb_x3"])
 for key in MRB_LANE_DISPLAY:
     PARAMS.append((key, "View " + key.replace("_", " ").title(), "disp", 0.0, "live"))
+
+# 1.2: the engine in every slot of the build, for the model picker (were slotN_engine, whose
+# indices SIGNS took). Written by Mates.cpp.
+SLOT_ENG_DISPLAY = ["slot%d_eng" % n for n in range(1, MAX_SLOTS + 1)]
+for key in SLOT_ENG_DISPLAY:
+    PARAMS.append((key, "View Slot %s Engine" % key[4:-4], "disp", 0.0, "live"))
 
 
 def json_param(p):
