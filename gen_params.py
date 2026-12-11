@@ -359,7 +359,10 @@ SIGNS_PARAMS = [
     ("lane_sel", "Lane", "int", (1, 8, 1, "")),
     ("lane_amt", "Lane Amt", "float", (-1, 1, 1.0)),
     ("signs_random", "Signs Random", "opt", "onoff", "Off"),
-] + [("spare%d" % n, "Unused %d" % n, "disp", 0.0, "live") for n in range(1, 11)]
+]
+# FG1-FG4 RETRIG: a looping generator restarts its cycle on each note (Off: it runs on).
+SIGNS_PARAMS += [("s%d_retrig" % n, "FG%d Retrig" % n, "opt", "onoff", "Off") for n in range(1, 5)]
+SIGNS_PARAMS += [("spare%d" % n, "Unused %d" % n, "disp", 0.0, "live") for n in range(5, 11)]
 assert len(SIGNS_PARAMS) == MAX_SLOTS
 PARAMS += SIGNS_PARAMS
 PAL_DISPLAY = ["pal_slots", "pal_tables", "pal_source"]

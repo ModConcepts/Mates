@@ -106,7 +106,7 @@ def turing_header(skin):
 def tab(skin, name, fn_key, comps, qbounds, sub=0):
     """Every page: TURING's switch in the header (hidden, like the page, under a picker)."""
     hdr = turing_header(skin)
-    closed = {("MOSC", 0): B.MPICK_CLOSED, ("FG", 1): B.PICK_CLOSED, ("TURING", 1): B.XPICK_CLOSED,
+    closed = {("MOSC", 0): B.MPICK_CLOSED, ("FG", 0): B.PICK_CLOSED, ("FG", 1): B.PICK_CLOSED, ("TURING", 1): B.XPICK_CLOSED,
               ("SIGNS", 0): LPICK_CLOSED}.get((name, sub))
     if closed:
         for c in hdr:
@@ -851,18 +851,32 @@ def build_route_x(skin):
 FG_ROW0, FG_ROWD = MOD_Y + 248, 74
 
 
+# FG page 1: each generator, its LOOP and RETRIG, where it goes (its routing slot: FG n is
+# slot n's destination box and FG n's depth into it, the same controls as on the routing
+# page), and Rise, Fall, Slope, Depth on its Q-Link bank, with Clock under them.
+G1_DISP = (MOD_Y + 58, 70)
+G1_CHIP_Y = MOD_Y + 136
+G1_BOX_Y = MOD_Y + 188
+G1_ROW0, G1_ROWD = MOD_Y + 290, 54
+
+
+def fg_depth_key(g):
+    return "fg%d_%s" % (g + 1, B.DESTS[g + 1])
+
+
 def fg_bg():
     img, d = page_canvas("FG · FUNCTION GENERATORS", None, 0)
     text(d, (800, 30), "LIVE VIEW", 11, DIM, "rm", 2)
     for g in range(4):
         x, w = mod_x(4, g)
         hue = A.FG_HUES[g]
-        d = module_bg(img, x, w, "FG %d" % (g + 1), "BANK %d" % (g + 1), hue)
-        display_box(d, x + 18, MOD_Y + 62, w - 36, 96)
-        text(d, (x + 156, MOD_Y + 188), "EOR", 9, DIM, "ls", 1.5)
-        text(d, (x + 222, MOD_Y + 188), "EOC", 9, DIM, "ls", 1.5)
-        for k, lab in enumerate(["RISE", "FALL", "SLOPE", "CLOCK"]):
-            row_bg(img, x, w, FG_ROW0 + k * FG_ROWD, lab, hue, (g + 1, k + 1), None, k < 3)
+        d = module_bg(img, x, w, "FG %d" % (g + 1), "ROUTING SLOT %d" % (g + 1), hue)
+        display_box(d, x + 18, G1_DISP[0], w - 36, G1_DISP[1])
+        text(d, (x + 205, G1_CHIP_Y + 18), "EOR", 9, DIM, "ls", 1.2)
+        text(d, (x + 255, G1_CHIP_Y + 18), "EOC", 9, DIM, "ls", 1.2)
+        text(d, (x + 20, G1_BOX_Y - 6), "TO", 9, FAINT, "ls", 1.5)
+        for k, lab in enumerate(["RISE", "FALL", "SLOPE", "DEPTH", "CLOCK"]):
+            row_bg(img, x, w, G1_ROW0 + k * G1_ROWD, lab, hue, (g + 1, k + 1) if k < 4 else None, None, k < 4)
     return img
 
 
@@ -874,19 +888,25 @@ def build_fg(skin):
     for g in range(4):
         x, w = mod_x(4, g)
         n, hue = g + 1, A.FG_HUES[g]
-        sw, sh = int(w - 52), 84
-        comps.append(fg_shape_view(skin, "fg_shape_%d.png" % n, "fg%d_shape" % n, hue, x + 26, MOD_Y + 68, sw, sh))
-        comps.append(B.view(skin, "fg_phase_%d.png" % n,
+        sw, sh = int(w - 52), G1_DISP[1] - 10
+        comps.append(fg_shape_view(skin, "fg1_shape_%d.png" % n, "fg%d_shape" % n, hue, x + 26, G1_DISP[0] + 5, sw, sh))
+        comps.append(B.view(skin, "fg1_phase_%d.png" % n,
                             A.strip(lambda k, hue=hue: A.fg_phase_frame(sw, sh, None if k == 0 else (k - 1) / (B.PH_N - 2), hue),
-                                    B.PH_N, sw, sh), B.PH_N, x + 26, MOD_Y + 68, "fg%d_phase" % n))
-        comps.append(toggle_chip(skin, "loop_%d" % n, "LOOP", x + 18, MOD_Y + 170, 112, 30, hue, "s%d_loop" % n, 11))
+                                    B.PH_N, sw, sh), B.PH_N, x + 26, G1_DISP[0] + 5, "fg%d_phase" % n))
+        comps.append(toggle_chip(skin, "loop1_%d" % n, "LOOP", x + 18, G1_CHIP_Y, 70, 28, hue, "s%d_loop" % n, 11))
+        comps.append(toggle_chip(skin, "retrig_%d" % n, "RETRIG", x + 94, G1_CHIP_Y, 84, 28, hue, "s%d_retrig" % n, 11))
         eor = A.strip(lambda k, hue=hue: A.led_frame(16, k in (1, 3), hue), 4, 16, 16)
         eoc = A.strip(lambda k, hue=hue: A.led_frame(16, k in (2, 3), hue), 4, 16, 16)
-        comps.append(B.view(skin, "led_eor_%d.png" % n, eor, 4, x + 136, MOD_Y + 177, "fg%d_leds" % n))
-        comps.append(B.view(skin, "led_eoc_%d.png" % n, eoc, 4, x + 202, MOD_Y + 177, "fg%d_leds" % n))
-        for k, (key, bip) in enumerate([("attack", False), ("decay", False), ("slope", True), ("rate", False)]):
-            comps += row_knob(skin, x, w, FG_ROW0 + k * FG_ROWD, "s%d_%s" % (n, key), hue, bip)
-    q = [(mod_x(4, g)[0] + 4, FG_ROW0 - 34, mod_x(4, g)[1] - 8, 4 * FG_ROWD - 4) for g in range(4)]
+        comps.append(B.view(skin, "led_eor_%d.png" % n, eor, 4, x + 186, G1_CHIP_Y + 6, "fg%d_leds" % n))
+        comps.append(B.view(skin, "led_eoc_%d.png" % n, eoc, 4, x + 236, G1_CHIP_Y + 6, "fg%d_leds" % n))
+        comps += B.picker_opener(skin, g, x + 18, G1_BOX_Y, int(w - 36))
+        for k, (key, bip) in enumerate([("s%d_attack" % n, False), ("s%d_decay" % n, False), ("s%d_slope" % n, True),
+                                        (fg_depth_key(g), True), ("s%d_rate" % n, False)]):
+            comps += row_knob(skin, x, w, G1_ROW0 + k * G1_ROWD, key, hue, bip)
+    for c in comps[1:]:
+        c["bounds"]["additionalInvalidatingHandles"].append(B.PICK_CLOSED)
+    comps += B.route_pickers(skin)
+    q = [(mod_x(4, g)[0] + 4, G1_ROW0 - 30, mod_x(4, g)[1] - 8, 4 * G1_ROWD - 8) for g in range(4)]
     tab(skin, "FG", 4, comps, q)
 
 

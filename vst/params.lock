@@ -243,10 +243,10 @@ lane8_amt
 lane_sel
 lane_amt
 signs_random
-spare1
-spare2
-spare3
-spare4
+s1_retrig
+s2_retrig
+s3_retrig
+s4_retrig
 spare5
 spare6
 spare7

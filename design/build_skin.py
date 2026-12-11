@@ -1827,7 +1827,7 @@ def qlinks():
     mset = qlink_row_map([["decay", "colour", "aux_mix", "level"],
                           ["env_pitch", "env_timbre", "env_morph", "fine"],
                           ["chord_table", None, None, None]])
-    fg = qlink_column_map([["s%d_attack" % n, "s%d_decay" % n, "s%d_slope" % n, "s%d_rate" % n] for n in range(1, 5)])
+    fg = qlink_column_map([["s%d_attack" % n, "s%d_decay" % n, "s%d_slope" % n, "fg%d_%s" % (n, DESTS[n])] for n in range(1, 5)])
     route = qlink_column_map([["fg%d_%s" % (n, d) for n in range(1, 5)] for d in DESTS[1:]])
     route_x = qlink_row_map([[d for _, _, d in gen_params.XSLOT_KEYS]])
     mrbles = qlink_row_map([["mrb_rate", "mrb_tbias", "mrb_jitter", "mrb_gate"],

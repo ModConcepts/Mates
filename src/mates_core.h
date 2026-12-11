@@ -295,7 +295,7 @@ inline int quartic_dest(const Core *t, int d) {
 /* Display-only parameters, written by the shell for the skin's film strips. */
 inline int is_display_param(int i) {
     return (i >= P_S1_SCOPE && i <= P_S4_SCOPE) || (i >= P_MOSC_WAVE && i <= P_POSITION_OUT) ||
-           (i >= P_SPARE1 && i <= P_PAL_SOURCE) || (i >= P_SLOT1_ENG && i <= P_SLOT32_ENG) || (i >= P_PAL_PLAYING && i <= P_PAL_DET8) ||
+           (i >= P_SPARE5 && i <= P_PAL_SOURCE) || (i >= P_SLOT1_ENG && i <= P_SLOT32_ENG) || (i >= P_PAL_PLAYING && i <= P_PAL_DET8) ||
            (i >= P_MRB_COL1 && i <= P_MRB_DIST) || (i >= P_RPL_SWEEP && i <= P_RPB_SHAPE) ||
            (i >= P_GRN_CLOUD && i <= P_GRN_STRIP) || (i >= P_MRB_L2_1 && i <= P_MRB_X3);
 }
@@ -579,7 +579,18 @@ static_assert(P_RPA_DEST == P_RPA_ATTACK + RF_DEST && P_RPB_DEST == P_RPB_ATTACK
 
 inline void trig_mods(Core *t) {
     for (int s = 0; s < FG_N; s++) {
-        if ((int)lroundf(t->p[src_base(s) + F_LOOP]) != 0) continue;
+        if ((int)lroundf(t->p[src_base(s) + F_LOOP]) != 0) {
+            /* RETRIG: a looping generator starts its cycle again from the bottom on each
+             * note (a free-running sync loop restarts its clock too); off, it runs on. */
+            if ((int)lroundf(t->base[P_S1_RETRIG + s]) == 0) continue;
+            Mod *m = &t->mod[s];
+            m->stage = ST_ATTACK;
+            m->ad_stage = 0;
+            m->ad_y = 0.0;
+            m->cycle_ph = 0.0;
+            m->phase = 0.f;
+            continue;
+        }
         trig_ad(&t->mod[s]);
     }
     for (int g = 0; g < 2; g++)

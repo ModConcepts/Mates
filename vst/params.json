@@ -3307,36 +3307,40 @@
       "default": "Off"
     },
     {
-      "key": "spare1",
-      "name": "Unused 1",
-      "min": 0,
-      "max": 1,
-      "default": 0.0,
-      "live": true
+      "key": "s1_retrig",
+      "name": "FG1 Retrig",
+      "options": [
+        "Off",
+        "On"
+      ],
+      "default": "Off"
     },
     {
-      "key": "spare2",
-      "name": "Unused 2",
-      "min": 0,
-      "max": 1,
-      "default": 0.0,
-      "live": true
+      "key": "s2_retrig",
+      "name": "FG2 Retrig",
+      "options": [
+        "Off",
+        "On"
+      ],
+      "default": "Off"
     },
     {
-      "key": "spare3",
-      "name": "Unused 3",
-      "min": 0,
-      "max": 1,
-      "default": 0.0,
-      "live": true
+      "key": "s3_retrig",
+      "name": "FG3 Retrig",
+      "options": [
+        "Off",
+        "On"
+      ],
+      "default": "Off"
     },
     {
-      "key": "spare4",
-      "name": "Unused 4",
-      "min": 0,
-      "max": 1,
-      "default": 0.0,
-      "live": true
+      "key": "s4_retrig",
+      "name": "FG4 Retrig",
+      "options": [
+        "Off",
+        "On"
+      ],
+      "default": "Off"
     },
     {
       "key": "spare5",

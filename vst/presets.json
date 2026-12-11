@@ -195,6 +195,10 @@
         "lane_sel": 1,
         "lane_amt": 1.0,
         "signs_random": "Off",
+        "s1_retrig": "Off",
+        "s2_retrig": "Off",
+        "s3_retrig": "Off",
+        "s4_retrig": "Off",
         "pal_pick": 0,
         "pal_cmd": 0
       }
@@ -394,6 +398,10 @@
         "lane_sel": 1,
         "lane_amt": 1.0,
         "signs_random": "Off",
+        "s1_retrig": "Off",
+        "s2_retrig": "Off",
+        "s3_retrig": "Off",
+        "s4_retrig": "Off",
         "pal_pick": 0,
         "pal_cmd": 0
       }
@@ -593,6 +601,10 @@
         "lane_sel": 1,
         "lane_amt": 1.0,
         "signs_random": "Off",
+        "s1_retrig": "Off",
+        "s2_retrig": "Off",
+        "s3_retrig": "Off",
+        "s4_retrig": "Off",
         "pal_pick": 0,
         "pal_cmd": 0
       }
@@ -792,6 +804,10 @@
         "lane_sel": 1,
         "lane_amt": 1.0,
         "signs_random": "Off",
+        "s1_retrig": "Off",
+        "s2_retrig": "Off",
+        "s3_retrig": "Off",
+        "s4_retrig": "Off",
         "pal_pick": 0,
         "pal_cmd": 0
       }
@@ -991,6 +1007,10 @@
         "lane_sel": 1,
         "lane_amt": 1.0,
         "signs_random": "Off",
+        "s1_retrig": "Off",
+        "s2_retrig": "Off",
+        "s3_retrig": "Off",
+        "s4_retrig": "Off",
         "pal_pick": 0,
         "pal_cmd": 0
       }
@@ -1190,6 +1210,10 @@
         "lane_sel": 1,
         "lane_amt": 1.0,
         "signs_random": "Off",
+        "s1_retrig": "Off",
+        "s2_retrig": "Off",
+        "s3_retrig": "Off",
+        "s4_retrig": "Off",
         "pal_pick": 0,
         "pal_cmd": 0
       }
