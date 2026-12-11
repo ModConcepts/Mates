@@ -157,6 +157,25 @@ public:
         notifyHostParameterChanged(P_SIGNS_RANDOM);
     }
 
+    // ---- Model past the build's last slot: a 24-slot build has no fourth bank, so Model values
+    // 24-31 used to play its last slot over a third of the knob. Jump the gap instead: up to
+    // Rings' first model, or down to the build's last slot.
+    int modelSeen_ = 0;
+    void skipEmptySlots()
+    {
+        const int n = core_ != nullptr ? core_->cfg->n_slots : 0;
+        const int v = getInt(P_MODEL);
+        if (n > 0 && v >= n && v < palette::RINGS_SLOT)
+        {
+            const int to = v > modelSeen_ ? palette::RINGS_SLOT : n - 1;
+            set(P_MODEL, (float)to);
+            notifyHostParameterChanged(P_MODEL);
+            modelSeen_ = to;
+            return;
+        }
+        modelSeen_ = v;
+    }
+
     // ---- SIGNS LANE / LANE AMT: Lane picks a lane, Lane Amt edits that lane's amount (so the
     // eight amounts fit on one Q-Link bank). A change on either side is copied to the other.
     int laneSeen_ = -1;
@@ -338,6 +357,7 @@ public:
             rng_ += 0x9e3779b9u;   // so each press deals differently, whenever it comes
             signsRandom();
             syncLane();
+            skipEmptySlots();
             int row = -1;
             if (const palette::Config* c = lib_.TakeReady(&row))
             {
