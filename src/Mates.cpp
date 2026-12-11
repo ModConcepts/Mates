@@ -199,7 +199,8 @@ public:
         // "TX1": saved with the Turing X page, so FG5's old keys hold Turing X slots (see loadExtraState)
         // "FL2": saved with FG B as the VCA and without FLTR's FM (1.0.1)
         // "TR2": TURING's Range in single octaves, 1-10 (1.0.1; before it was 2, 5 or 10)
-        const std::string blob = std::string("MPAL1") + '\0' + c->name + '\0' + file + '\0' + "TX1" + '\0' + "FL2" + '\0' + "TR2" + '\0';
+        // "CK2": FG Clock as nine buttons (1.2; before it was a knob, x16 to /16)
+        const std::string blob = std::string("MPAL1") + '\0' + c->name + '\0' + file + '\0' + "TX1" + '\0' + "FL2" + '\0' + "TR2" + '\0' + "CK2" + '\0';
         out.insert(out.end(), blob.begin(), blob.end());
     }
 
@@ -231,6 +232,34 @@ public:
             static const float kOld[3] = {1.f, 4.f, 9.f};
             set(P_MRB_RANGE, kOld[std::min(std::max(getInt(P_MRB_RANGE), 0), 2)]);
             notifyHostParameterChanged(P_MRB_RANGE);
+        }
+        bool ck2 = false;
+        for (size_t i = 0; i + 4 <= size; ++i)
+            if (std::memcmp(data + i, "CK2", 4) == 0) { ck2 = true; break; }
+        if (ours && !ck2)
+        {
+            // FG Clock was a knob (Off, x16 ... x1 ... /16); it is now nine buttons. Move each
+            // to the nearest one by ratio (Off stays Free).
+            static const float kRatio[tings::CLOCK_STEPS] = {0.f, 1.f / 8, 1.f / 4, 1.f / 3, 1.f, 2.f, 3.f, 4.f, 8.f};
+            for (int g = 0; g < 4; ++g)
+            {
+                const int i = tings::src_base(g) + tings::F_RATE;
+                int on = 0, num = 1, den = 1;
+                tings::clock_of_v1(get(i), &on, &num, &den);
+                int best = 0;
+                if (on)
+                {
+                    const float r = std::log2((float)num / (float)den);
+                    float bd = 1e9f;
+                    for (int k = 1; k < tings::CLOCK_STEPS; ++k)
+                    {
+                        const float dd = std::fabs(std::log2(kRatio[k]) - r);
+                        if (dd < bd) { bd = dd; best = k; }
+                    }
+                }
+                set(i, (float)best / (float)(tings::CLOCK_STEPS - 1));
+                notifyHostParameterChanged(i);
+            }
         }
         if (size < 6 || std::memcmp(data, "MPAL1", 6) != 0) return;
         const char* p = reinterpret_cast<const char*>(data) + 6;
@@ -362,7 +391,7 @@ public:
         if ((dispWait_ -= frames) <= 0)
         {
             dispWait_ = kDisplayEvery;
-            writeDisplays(false, getInt(P_LIVE_VIEW) > 0);
+            writeDisplays(false, true);   // 1.2: Live View is always on (its parameter is no longer used)
         }
     }
 

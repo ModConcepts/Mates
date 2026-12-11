@@ -316,7 +316,23 @@ inline void store_param(Core *t, int i, float v) {
 }
 
 /* on = 0 at the left stop. num/den is the clock ratio: num cycles per den beats. */
+/* An FG's CLOCK (1.2): nine buttons, the value's ninths. FREE runs on Rise and Fall; the
+ * rest lock a looping generator's whole cycle to the MPC's beat: /8 /4 /3 (one cycle every
+ * 8, 4 or 3 beats) and x1 x2 x3 x4 x8 (that many cycles a beat). Only a looping generator
+ * follows it. */
+const int CLOCK_STEPS = 9;
 inline void clock_of(float rate, int *on, int *num, int *den) {
+    static const int kNum[CLOCK_STEPS] = {1, 1, 1, 1, 1, 2, 3, 4, 8};
+    static const int kDen[CLOCK_STEPS] = {1, 8, 4, 3, 1, 1, 1, 1, 1};
+    int i = clampi((int)lroundf(clampf(rate, 0.f, 1.f) * (float)(CLOCK_STEPS - 1)), 0, CLOCK_STEPS - 1);
+    *on = i > 0;
+    *num = kNum[i];
+    *den = kDen[i];
+}
+
+/* 1.1 and earlier: a knob, Off near the left, then x16 down to x1 at noon, then /2 to /16.
+ * Only for reading those projects (Mates.cpp moves them to the nearest button). */
+inline void clock_of_v1(float rate, int *on, int *num, int *den) {
     static const int kMult[7] = {16, 8, 6, 4, 3, 2, 1};
     static const int kDiv[6] = {2, 3, 4, 6, 8, 16};
     rate = clampf(rate, 0.f, 1.f);
@@ -347,7 +363,7 @@ inline void clock_of(float rate, int *on, int *num, int *den) {
 inline void format_clock(float rate, char *buf, int n) {
     int on = 0, num = 1, den = 1;
     clock_of(rate, &on, &num, &den);
-    if (!on) snprintf(buf, (size_t)n, "Off");
+    if (!on) snprintf(buf, (size_t)n, "Free");
     else if (den > 1) snprintf(buf, (size_t)n, "/%d", den);
     else snprintf(buf, (size_t)n, "x%d", num);
 }
@@ -939,6 +955,7 @@ inline void advance_mod(Core *t, int s, float dt) {
     int loop = (int)lroundf(t->p[b + F_LOOP]) > 0;
     int num = 1, den = 1, synced = 0;
     clock_of(t->p[b + F_RATE], &synced, &num, &den);
+    if (!loop) synced = 0;   /* CLOCK is for looping generators only (1.2) */
     Mod *m = &t->mod[s];
     double beats = (double)den / (double)num;
     int locked = synced && t->have_clock && t->bpm > 1.0 && beats > 0;

@@ -857,7 +857,9 @@ FG_ROW0, FG_ROWD = MOD_Y + 248, 74
 G1_DISP = (MOD_Y + 58, 70)
 G1_CHIP_Y = MOD_Y + 136
 G1_BOX_Y = MOD_Y + 188
-G1_ROW0, G1_ROWD = MOD_Y + 290, 54
+G1_ROW0, G1_ROWD = MOD_Y + 290, 50
+G1_CLK_Y = MOD_Y + 476
+CLOCK_LABELS = ["FREE", "÷8", "÷4", "÷3", "×1", "×2", "×3", "×4", "×8"]   # mates_core.h clock_of's nine steps
 
 
 def fg_depth_key(g):
@@ -866,7 +868,6 @@ def fg_depth_key(g):
 
 def fg_bg():
     img, d = page_canvas("FG · FUNCTION GENERATORS", None, 0)
-    text(d, (800, 30), "LIVE VIEW", 11, DIM, "rm", 2)
     for g in range(4):
         x, w = mod_x(4, g)
         hue = A.FG_HUES[g]
@@ -875,16 +876,14 @@ def fg_bg():
         text(d, (x + 205, G1_CHIP_Y + 18), "EOR", 9, DIM, "ls", 1.2)
         text(d, (x + 255, G1_CHIP_Y + 18), "EOC", 9, DIM, "ls", 1.2)
         text(d, (x + 20, G1_BOX_Y - 6), "TO", 9, FAINT, "ls", 1.5)
-        for k, lab in enumerate(["RISE", "FALL", "SLOPE", "DEPTH", "CLOCK"]):
-            row_bg(img, x, w, G1_ROW0 + k * G1_ROWD, lab, hue, (g + 1, k + 1) if k < 4 else None, None, k < 4)
+        for k, lab in enumerate(["RISE", "FALL", "SLOPE", "DEPTH"]):
+            row_bg(img, x, w, G1_ROW0 + k * G1_ROWD, lab, hue, (g + 1, k + 1), None, True)
+        text(d, (x + 90, G1_CLK_Y - 6), "CLOCK", 9, FAINT, "ls", 1.5)
     return img
 
 
 def build_fg(skin):
-    on = A.chip(96, 32, "ON", True, CREAM, size=12, radius=8)
-    off = A.chip(96, 32, "OFF", False, CREAM, size=12, radius=8)
-    comps = [B.image_entry(B.save_bg(skin, "fg_bg.png", fg_bg()), 0, 0, W, H),
-             B.toggle(skin, "live_on.png", on, "live_off.png", off, 812, 14, "live_view")]
+    comps = [B.image_entry(B.save_bg(skin, "fg_bg.png", fg_bg()), 0, 0, W, H)]
     for g in range(4):
         x, w = mod_x(4, g)
         n, hue = g + 1, A.FG_HUES[g]
@@ -901,8 +900,27 @@ def build_fg(skin):
         comps.append(B.view(skin, "led_eoc_%d.png" % n, eoc, 4, x + 236, G1_CHIP_Y + 6, "fg%d_leds" % n))
         comps += B.picker_opener(skin, g, x + 18, G1_BOX_Y, int(w - 36))
         for k, (key, bip) in enumerate([("s%d_attack" % n, False), ("s%d_decay" % n, False), ("s%d_slope" % n, True),
-                                        (fg_depth_key(g), True), ("s%d_rate" % n, False)]):
+                                        (fg_depth_key(g), True)]):
             comps += row_knob(skin, x, w, G1_ROW0 + k * G1_ROWD, key, hue, bip)
+        # CLOCK: nine buttons while LOOP is on (only a looping generator follows the clock)
+        looping = ["IndexedEnabling/1/2/%s" % B.P("s%d_loop" % n)]
+        cw = w - 36
+        for row, ids in enumerate([range(0, 4), range(4, 9)]):
+            ids = list(ids)
+            bw = (cw - 6 * (len(ids) - 1)) / len(ids)
+            for j, k in enumerate(ids):
+                on = A.chip(int(bw), 22, CLOCK_LABELS[k], True, hue, size=10, radius=6)
+                off = A.chip(int(bw), 22, CLOCK_LABELS[k], False, hue, size=10, radius=6)
+                c = B.button(skin, "fgclk_%d_%d_on.png" % (n, k), on, "fgclk_%d_%d_off.png" % (n, k), off, k, 9,
+                             x + 18 + j * (bw + 6), G1_CLK_Y + row * 26, "s%d_rate" % n)
+                c["bounds"]["additionalInvalidatingHandles"] += looping
+                comps.append(c)
+        note = A.canvas(int(cw), 48)
+        nd = ImageDraw.Draw(note)
+        A.rrect(nd, (0.5, 0.5, cw - 0.5, 47.5), 8, outline=A.hexc(CARD_LINE))
+        text(nd, (cw / 2, 24), "TURN ON LOOP TO SYNC TO THE MPC", 9, FAINT, "mm", 1.2)
+        comps.append(B.image_entry(skin.image("fgclk_note_%d.png" % int(cw), A.finish(note)), x + 18, G1_CLK_Y, int(cw), 48,
+                                   inval=["IndexedEnabling/0/2/%s" % B.P("s%d_loop" % n)]))
     for c in comps[1:]:
         c["bounds"]["additionalInvalidatingHandles"].append(B.PICK_CLOSED)
     comps += B.route_pickers(skin)

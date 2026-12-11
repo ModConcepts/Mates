@@ -11,6 +11,7 @@ plugin's own (the MPC asks the plugin); the font is Fira instead of the MPC's Ti
 import json
 import math
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -96,7 +97,7 @@ def compute_display(v, phase=0.3):
     for n, st in enumerate([1, 1, 3, 0, 0, 0, 0, 0], 1):
         v["pal_row%d" % n] = st / 4
         v["pal_det%d" % n] = 0
-    live = v["live_view"] > 0.5
+    live = True   # 1.2: Live View is always on
     for s in range(1, 5):
         r, f = ad_panel(v["s%d_attack" % s]), ad_panel(v["s%d_decay" % s])
         rf = qbin(r / (r + f), 8)
@@ -371,7 +372,11 @@ def render(defs, d, cnv, ox, oy, data_key, v, font_cache):
         elif t == "Button":
             dd = cd["data"]
             val = v.get(key, 0)
-            on = (int(round(val)) == dd["buttonId"]) if dd["numButtonsInGroup"] > 1 else val > 0.5
+            nb = dd["numButtonsInGroup"]
+            if nb > 1 and re.fullmatch(r"s[1-4]_rate", key or ""):   # a 0..1 float in nb steps (FG Clock)
+                on = int(round(val * (nb - 1))) == dd["buttonId"]
+            else:
+                on = (int(round(val)) == dd["buttonId"]) if nb > 1 else val > 0.5
             cnv.alpha_composite(img(dd["onImage"] if on else dd["offImage"]), (x, y))
         elif t == "Label":
             ts = cd["data"]["textStyle"]
