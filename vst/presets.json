@@ -199,6 +199,7 @@
         "s2_retrig": "Off",
         "s3_retrig": "Off",
         "s4_retrig": "Off",
+        "signs_rand_n": 8,
         "pal_pick": 0,
         "pal_cmd": 0
       }
@@ -402,6 +403,7 @@
         "s2_retrig": "Off",
         "s3_retrig": "Off",
         "s4_retrig": "Off",
+        "signs_rand_n": 8,
         "pal_pick": 0,
         "pal_cmd": 0
       }
@@ -605,6 +607,7 @@
         "s2_retrig": "Off",
         "s3_retrig": "Off",
         "s4_retrig": "Off",
+        "signs_rand_n": 8,
         "pal_pick": 0,
         "pal_cmd": 0
       }
@@ -808,6 +811,7 @@
         "s2_retrig": "Off",
         "s3_retrig": "Off",
         "s4_retrig": "Off",
+        "signs_rand_n": 8,
         "pal_pick": 0,
         "pal_cmd": 0
       }
@@ -1011,6 +1015,7 @@
         "s2_retrig": "Off",
         "s3_retrig": "Off",
         "s4_retrig": "Off",
+        "signs_rand_n": 8,
         "pal_pick": 0,
         "pal_cmd": 0
       }
@@ -1214,6 +1219,7 @@
         "s2_retrig": "Off",
         "s3_retrig": "Off",
         "s4_retrig": "Off",
+        "signs_rand_n": 8,
         "pal_pick": 0,
         "pal_cmd": 0
       }

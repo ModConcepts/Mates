@@ -10,6 +10,7 @@ import math
 from PIL import Image, ImageDraw
 
 import skin_art as A
+import hw_art as HW
 import mosc2_art as M
 
 B = None          # build_skin, set by install()
@@ -25,6 +26,20 @@ BUILD_HUE = "#7FA8FF"
 def install(b):
     global B
     B = b
+    _button, _toggle = b.button, b.toggle
+
+    def button(skin, on_file, on_img, off_file, off_img, bid, n, x, y, param):
+        if LIGHT[0] and is_light(x + on_img.size[0] / 2, y + on_img.size[1] / 2):
+            off_file, off_img = off_file.replace(".png", "_lt.png"), HW.lighten_chip(off_img)
+            on_file, on_img = on_file.replace(".png", "_lt.png"), HW.darken_on_chip(on_img)
+        return _button(skin, on_file, on_img, off_file, off_img, bid, n, x, y, param)
+
+    def toggle(skin, on_file, on_img, off_file, off_img, x, y, param):
+        if LIGHT[0] and is_light(x + on_img.size[0] / 2, y + on_img.size[1] / 2):
+            off_file, off_img = off_file.replace(".png", "_lt.png"), HW.lighten_chip(off_img)
+            on_file, on_img = on_file.replace(".png", "_lt.png"), HW.darken_on_chip(on_img)
+        return _toggle(skin, on_file, on_img, off_file, off_img, x, y, param)
+    b.button, b.toggle = button, toggle
     b.mosc_background = mosc_bg
     b.route_background = route_bg
     b.route_x_background = route_x_bg
@@ -33,7 +48,43 @@ def install(b):
 
 
 # ====================================================================== drawing
+# ---- 1.2: hardware panels (Friends 1.3.8). Each page registers its panels (with their theme,
+# None for the dark modulation modules) and its dark display boxes; text, knobs and value labels
+# take the colours of the panel they sit on.
+PANELS, DARKS = [], []
+LIGHT = [True]      # off while a page builds its full-screen pickers
+
+
+def is_light(x, y):
+    th = theme_at(x, y)
+    return bool(th and th.get("mutable"))
+
+
+def theme_at(x, y):
+    for x0, y0, x1, y1 in DARKS:
+        if x0 <= x <= x1 and y0 <= y <= y1:
+            return None
+    for x0, y0, x1, y1, th in PANELS:
+        if x0 <= x <= x1 and y0 <= y <= y1:
+            return th
+    return None
+
+
+def tcol(col, x, y):
+    th = theme_at(x, y)
+    if th and isinstance(col, str):
+        return {CREAM: th["val"], DIM: th["label"], FAINT: th["faint"]}.get(col, col)
+    return col
+
+
+HERO = {"model": "chicken", "rpl_freq": "cream", "mrb_dejavu": "cream", "grn_time": "cream", "decay": "cream"}
+
+
 def text(d, xy, s, size, col, anchor="ms", sp=1.5, style="SemiBold"):
+    th = theme_at(*xy)
+    if th and col in (DIM, CREAM, FAINT) and style == "SemiBold" and col != FAINT:
+        style = "Bold"
+    col = tcol(col, *xy)
     A.text(d, xy, s, A.F(style, size), A.hexc(col) if isinstance(col, str) else col, anchor, spacing=sp)
 
 
@@ -42,9 +93,17 @@ def screw(d, x, y):
     d.line([((x - 3) * S, (y + 3) * S), ((x + 3) * S, (y - 3) * S)], fill=A.hexc("#1A1C20"), width=int(1.6 * S))
 
 
-def module_bg(img, x, w, title, sub, col):
-    """A vertical module: brushed face, colour stripe, four screws, name, maker."""
+def module_bg(img, x, w, title, sub, col, th=None, glyph=None):
+    """A vertical module. With a theme: a Friends hardware panel (enamel or brushed silver, rack
+    slots, name and glyph). Without: the dark modulation module (colour stripe, screws, maker).
+    1.2: no subtitles (sub is ignored)."""
     y, h = MOD_Y, MOD_H
+    PANELS.append((x, y, x + w, y + h, th))
+    if th and th.get("mutable"):
+        return HW.mi_panel(img, x, w, title, th, tag=glyph)
+    if th:
+        return HW.hw_panel(img, x, w, title, th, glyph)
+    sub = None
     grad = Image.new("RGBA", (int(w * S), int(h * S)))
     gd = ImageDraw.Draw(grad)
     c0, c1 = A.hexc("#1D2026"), A.hexc("#15171B")
@@ -80,6 +139,7 @@ def kticks(d, cx, cy, r, n=11):
 
 
 def page_canvas(title, right=None, dots=None, hue=None):
+    del PANELS[:], DARKS[:]
     img = A.canvas(W, H, A.BG)
     d = ImageDraw.Draw(img)
     B.header_mates(img, d)
@@ -116,6 +176,11 @@ def tab(skin, name, fn_key, comps, qbounds, sub=0):
 
 
 def display_box(d, x, y, w, h, outline=CARD_LINE):
+    if is_light(x + 2, y + 2):
+        DARKS.append((x, y, x + w, y + h))
+        A.rrect(d, (x, y, x + w, y + h), 8, fill=A.hexc(HW.TH_MI["slate"]))
+        return
+    DARKS.append((x, y, x + w, y + h))
     A.rrect(d, (x, y, x + w, y + h), 10, fill=A.hexc(DISPLAY_FILL), outline=A.hexc(outline))
 
 
@@ -123,49 +188,86 @@ def knob_bg(img, cx, cy, r, label, col, q=None):
     """A knob in a module: name above, ticks and body, Q badge under its value."""
     d = ImageDraw.Draw(img)
     text(d, (cx, cy - r - 16), label, 11, DIM, "ms", 1.8)
-    kticks(d, cx, cy, r + 4)
-    A.knob_body(img, cx, cy, r)
+    knob_base(img, cx, cy, r)
     d = ImageDraw.Draw(img)
     if q:
         qbadge(d, cx, cy + r + 42, q[0], q[1], col)
     return d
 
 
+def knob_base(img, cx, cy, r):
+    """What a knob's film strip sits on: ticks and the body (dark modules), or the hardware
+    panel's tick ring and shadow (the strip draws the whole knob)."""
+    th = theme_at(cx, cy)
+    if th and th.get("mutable"):
+        HW.knob_shadow(img, cx, cy, r, 3, 3, 120)
+        HW.mi_track(ImageDraw.Draw(img), cx, cy, r)
+    elif th:
+        HW.knob_shadow(img, cx, cy, r, 3, 3, 170)
+        HW.hw_ticks(ImageDraw.Draw(img), cx, cy, r, th)
+    else:
+        kticks(ImageDraw.Draw(img), cx, cy, r + 4)
+        A.knob_body(img, cx, cy, r)
+
+
 def row_bg(img, x, w, y, label, col, q=None, sub=None, line=True):
     """Friends' knob row: the knob at the left, its name and value beside it, the Q badge at the right."""
     d = ImageDraw.Draw(img)
     cx = x + 48
-    kticks(d, cx, y, 22)
-    A.knob_body(img, cx, y, 20)
+    knob_base(img, cx, y, 20)
     d = ImageDraw.Draw(img)
     text(d, (x + 90, y - 6), label, 11, DIM, "ls", 1.8)
-    if sub:
-        text(d, (x + w - 18, y + 20), sub, 9, FAINT, "rs", 1.2)
     if q:
         qbadge(d, x + w - 34, y - 10, q[0], q[1], col)
+    th = theme_at(cx, y)
     if line:
-        d.line([((x + 16) * S, (y + 37) * S), ((x + w - 16) * S, (y + 37) * S)], fill=A.hexc("#2A2E35"), width=S)
+        lc = A.hexc(th["tick"], 60) if th else A.hexc("#2A2E35")
+        d.line([((x + 16) * S, (y + 37) * S), ((x + w - 16) * S, (y + 37) * S)], fill=lc, width=S)
     return d
 
 
-def strip(skin, r, col, bip, line=False):
+def strip(skin, r, col, bip, line=False, kind=None):
+    if kind == "cream":
+        file = "hwc_%d.png" % r
+        return file, skin.images.get(file) or HW.cream_knob_strip(r, B.KF)
+    if kind == "chicken":
+        file = "hwh_%d.png" % r
+        return file, skin.images.get(file) or HW.chicken_strip(r, B.KF)
+    if kind in ("mi_big", "mi_small"):
+        file = "mi%s_%d_%s_%d.png" % (kind[3], r, col.strip("#"), int(bip))
+        fn = HW.mi_big_strip if kind == "mi_big" else HW.mi_small_strip
+        return file, skin.images.get(file) or fn(r, col, bip, B.KF)
+    if kind == "dot":
+        file = "hwd_%d_%s_%d.png" % (r, col.strip("#"), int(bip))
+        return file, skin.images.get(file) or HW.dot_knob_strip(r, col, bip, B.KF)
     file = "mk_%d_%s_%d%d.png" % (r, col.strip("#"), int(bip), int(line))
     return file, skin.images.get(file) or A.knob_strip(r, col, bip, B.KF, line=line)
 
 
+def kind_at(key, x, y, r=20):
+    th = theme_at(x, y)
+    if th and th.get("mutable"):
+        return "mi_big" if r >= 28 else "mi_small"
+    return (HERO.get(key, "dot")) if th else None
+
+
+def vlabel(skin, x, y, w, h, key, size=16, col=CREAM, just="horizontallyCentred verticallyCentred"):
+    return B.value_label(skin, x, y, w, h, key, size, tcol(col, x + w / 2, y + h / 2), just)
+
+
 def knob(skin, cx, cy, r, key, col, bip=False, vw=150, size=16, line=False, inval=None):
-    file, img = strip(skin, r, col, bip, line)
+    file, img = strip(skin, r, col, bip, line, kind_at(key, cx, cy, r))
     c = [B.knob(skin, file, img, B.KF, cx, cy, key, inval=inval),
-         B.value_label(skin, cx - vw / 2, cy + r + 8, vw, 24, key, size, CREAM)]
+         vlabel(skin, cx - vw / 2, cy + r + 8, vw, 24, key, size, CREAM)]
     if inval:
         c[1]["bounds"]["additionalInvalidatingHandles"] += list(inval)
     return c
 
 
 def row_knob(skin, x, w, y, key, col, bip=False):
-    file, img = strip(skin, 20, col, bip)
+    file, img = strip(skin, 20, col, bip, False, kind_at(key, x + 48, y))
     return [B.knob(skin, file, img, B.KF, x + 48, y, key),
-            B.value_label(skin, x + 88, y, w - 160, 26, key, 16, CREAM, "left verticallyCentred")]
+            vlabel(skin, x + 88, y, w - 160, 26, key, 16, CREAM, "left verticallyCentred")]
 
 
 def chips(skin, prefix, key, labels, x, y, w, h, col, size=12, order=None, gap=6, radius=8):
@@ -219,7 +321,7 @@ def fn_frame(e, k, w, h):
     """What knob k (HARMONICS, TIMBRE, MORPH, TWIST) does on engine e, one line."""
     img = A.canvas(w, h)
     v = M.ENGINES[e][2][k]
-    text(ImageDraw.Draw(img), (w / 2, h / 2), v.upper(), 11, CREAM if v != "-" else FAINT, "mm", 0.8, "Bold")
+    text(ImageDraw.Draw(img), (w / 2, h / 2), v.upper(), 11, "#3A3F47" if v != "-" else "#9A9EA4", "mm", 0.8, "Bold")
     return img
 
 
@@ -243,8 +345,7 @@ def knob_head(img, cx, cy, r, label, fn=False, q=None, col=CREAM, qside=False):
     """A knob's name above it (with room for its function on this engine under the name)."""
     d = ImageDraw.Draw(img)
     text(d, (cx, cy - r - (34 if fn else 16)), label, 11, DIM, "ms", 1.8)
-    kticks(d, cx, cy, r + 4)
-    A.knob_body(img, cx, cy, r)
+    knob_base(img, cx, cy, r)
     d = ImageDraw.Draw(img)
     if q:
         if qside:
@@ -256,7 +357,8 @@ def knob_head(img, cx, cy, r, label, fn=False, q=None, col=CREAM, qside=False):
 def mosc_bg(b=0):
     hue = M.BANKS[b][1]
     img, d = page_canvas("MOSC · MACRO OSC · ON THIS ENGINE · BUILD", "PRESS MOSC AGAIN: POLY, TRIG, ENVELOPE, OPTIONS", 0)
-    d = module_bg(img, OSC_X, OSC_W, "MACRO OSC", "DSP BY ÉMILIE GILLET", hue)
+    d = module_bg(img, OSC_X, OSC_W, "Macro Osc", None, hue, HW.TH_MI, ("macro", "oscillator"))
+    text(d, (OSC_X + 40, MOD_Y + 32), "DSP BY ÉMILIE GILLET", 9, FAINT, "ls", 1.5)
     x, y, w, h = DISP
     display_box(d, x, y, w, h)
     wx, wy, ww, wh = WAVE
@@ -266,24 +368,22 @@ def mosc_bg(b=0):
     d.line([(wx * S, (wy + wh / 2) * S), ((wx + ww) * S, (wy + wh / 2) * S)], fill=A.hexc("#262B32"), width=S)
     text(d, (wx + 4, wy - 2), "OUT", 9, DIM, "ls", 1.5)
     text(d, (wx + 34, wy - 2), "AUX", 9, M.AUX_HUE, "ls", 1.5)
-    text(d, (100, 238), "TAP TO PICK A SLOT", 9, FAINT, "ls", 1.4)
     ax, ay, aw, ah = AUXI
     d.line([((ax - 8) * S, (ay + 4) * S), ((ax - 8) * S, (ay + ah - 4) * S)], fill=A.hexc("#1E2329"), width=S)
-    text(d, (ax + 12, ay + 16), "AUX ON THIS ENGINE", 9, M.AUX_HUE, "ls", 1.5)
+    text(d, (ax + 12, ay + 16), "AUX", 9, M.AUX_HUE, "ls", 1.5)
     for i, lab in enumerate(["MODEL", "HARMONICS", "TIMBRE", "MORPH"]):
         knob_head(img, KNOB_X0 + i * KNOB_DX, KNOB_Y, 32, lab, True, (1, i + 1), hue)
     for i, (lab, c) in enumerate([("TWIST", hue), ("COARSE", hue), ("GRAIN D/W", A.GRN_HUE), ("REVERB", "#F2A33A")]):
         knob_head(img, KNOB_X0 + i * KNOB_DX, SMALL_Y, 20, lab, True, (2, i + 1), c, qside=True)
     d = ImageDraw.Draw(img)
     # build
-    d = module_bg(img, BLD_X, BLD_W, "BUILD", "PLAITS PALETTE", BUILD_HUE)
-    A.rrect(d, (BLD_X + 18, 124, BLD_X + BLD_W - 18, 214), 10, fill=A.hexc(DISPLAY_FILL), outline=A.hexc(BUILD_HUE))
+    d = module_bg(img, BLD_X, BLD_W, "Build", None, BUILD_HUE, HW.TH_MI)
+    display_box(d, BLD_X + 18, 124, BLD_W - 36, 90, BUILD_HUE)
     text(d, (BLD_X + 32, 144), "PLAYING", 9, FAINT, "ls", 2)
     text(d, (BLD_X + 72, 202), "SLOTS", 9, DIM, "ls", 1.2)
     text(d, (BLD_X + 170, 202), "TABLES", 9, DIM, "ls", 1.2)
-    text(d, (BLD_X + 20, 238), "YOUR BUILDS", 9, FAINT, "ls", 1.5)
-    text(d, (BLD_X + BLD_W / 2, 562), "BUILDS FROM RUBATO.AUDIO/PLAITS-PALETTE", 8, BUILD_HUE, "ms", 1)
-    text(d, (BLD_X + BLD_W / 2, 578), "WITH THANKS TO RUBATO AUDIO", 8, FAINT, "ms", 1)
+    text(d, (BLD_X + 20, 238), "BUILDS", 9, FAINT, "ls", 1.5)
+    text(d, (BLD_X + 24, 590), "PLAITS PALETTE · RUBATO AUDIO", 8, FAINT, "ls", 1)
     return img
 
 
@@ -293,7 +393,7 @@ def build_row_bg(w, h, playing):
     if playing:
         A.rrect(d, (0, 0, w, h), 8, fill=A.hexc(BUILD_HUE))
     else:
-        A.rrect(d, (0.5, 0.5, w - 0.5, h - 0.5), 8, fill=A.hexc(CARD_FILL), outline=A.hexc(CARD_LINE))
+        A.rrect(d, (0.5, 0.5, w - 0.5, h - 0.5), 8, fill=A.hexc("#FAFAF8"), outline=A.hexc("#BFC2C6"))
     return A.finish(img)
 
 
@@ -342,7 +442,7 @@ def build_mosc(skin):
             name = name.replace("BANK 4", "BANK 4")
             off = "mbank_%d_%d_off.png" % (n, i)
             on = "mbank_%d_%d_on.png" % (n, i)
-            skin.image(off, A.chip(bw, BANK_H, name, False, hue, size=12, radius=8, dot=hue))
+            skin.image(off, HW.lighten_chip(A.chip(bw, BANK_H, name, False, hue, size=12, radius=8, dot=hue)))
             skin.image(on, A.chip(bw, BANK_H, name, True, hue, size=12, radius=8))
             comps.append(B.image_entry(off, bx, BANK_Y, bw, BANK_H, inval=B.banks_vis(n, n)))
             comps.append(B.image_entry(on, bx, BANK_Y, bw, BANK_H, inval=B.banks_vis(n, n) + B.bank_vis(b)))
@@ -355,7 +455,7 @@ def build_mosc(skin):
         cx = KNOB_X0 + i * KNOB_DX
         for b in range(5):
             comps += knob(skin, cx, KNOB_Y, 32, key, M.BANKS[b][1], False, 136, 15, True, inval=B.bank_vis(b))[:1]
-        comps.append(B.value_label(skin, cx - 68, KNOB_Y + 40, 136, 24, key, 15, CREAM))
+        comps.append(vlabel(skin, cx - 68, KNOB_Y + 40, 136, 24, key, 15, CREAM))
     for i, (key, c) in enumerate([("twist", CREAM), ("coarse", CREAM), ("grn_mix", A.GRN_HUE), ("spring", "#F2A33A")]):
         comps += knob(skin, KNOB_X0 + i * KNOB_DX, SMALL_Y, 20, key, c, key == "coarse", 136, 15)
     # on this engine: what HARMONICS, TIMBRE, MORPH and TWIST do, under their names, and AUX
@@ -369,10 +469,10 @@ def build_mosc(skin):
     # the build: what plays, the builds found, RELOAD
     comps.append(B.view(skin, "pal_state.png", A.strip(lambda k: B.state_frame(k, 96, 20), 3, 96, 20), 3,
                         BLD_X + BLD_W - 128, 132, "pal_state"))
-    comps.append(B.value_label(skin, BLD_X + 30, 150, BLD_W - 60, 30, "pal_name", 17, CREAM, "left verticallyCentred"))
-    comps.append(B.value_label(skin, BLD_X + 30, 191, 40, 20, "pal_slots", 13, MGREEN, "left verticallyCentred"))
-    comps.append(B.value_label(skin, BLD_X + 128, 191, 40, 20, "pal_tables", 13, MGREEN, "left verticallyCentred"))
-    comps.append(B.value_label(skin, BLD_X + BLD_W - 120, 228, 100, 16, "pal_count", 9, DIM, "right verticallyCentred"))
+    comps.append(vlabel(skin, BLD_X + 30, 150, BLD_W - 60, 30, "pal_name", 17, CREAM, "left verticallyCentred"))
+    comps.append(vlabel(skin, BLD_X + 30, 191, 40, 20, "pal_slots", 13, MGREEN, "left verticallyCentred"))
+    comps.append(vlabel(skin, BLD_X + 128, 191, 40, 20, "pal_tables", 13, MGREEN, "left verticallyCentred"))
+    comps.append(vlabel(skin, BLD_X + BLD_W - 120, 228, 100, 16, "pal_count", 9, DIM, "right verticallyCentred"))
     rw = BLD_W - 36
     skin.image("bld_row.png", build_row_bg(rw, ROW_H, False))
     skin.image("bld_row_on.png", build_row_bg(rw, ROW_H, True))
@@ -387,7 +487,7 @@ def build_mosc(skin):
         playing = ["IndexedEnabling/%d/9/%s" % (r, B.P("pal_playing"))]
         comps.append(B.image_entry("bld_row.png", BLD_X + 18, y, rw, ROW_H, inval=shown))
         comps.append(B.image_entry("bld_row_on.png", BLD_X + 18, y, rw, ROW_H, inval=shown + playing))
-        c = B.value_label(skin, BLD_X + 30, y, rw - 24, ROW_H, row, 12, CREAM, "left verticallyCentred")
+        c = vlabel(skin, BLD_X + 30, y, rw - 24, ROW_H, row, 12, CREAM, "left verticallyCentred")
         c["bounds"]["additionalInvalidatingHandles"] += shown
         comps.append(c)
         c = B.command_button(skin, "bld_tap_on.png", A.finish(glass_on), "bld_tap_off.png", A.finish(glass), r + 1,
@@ -402,7 +502,9 @@ def build_mosc(skin):
     # the model picker over everything (the page's own controls hide while it is open)
     for c in comps[nbg:]:
         c["bounds"]["additionalInvalidatingHandles"].append(B.MPICK_CLOSED)
+    LIGHT[0] = False
     comps += B.model_picker(skin)
+    LIGHT[0] = True
     q = [(OSC_X + 6, KNOB_Y - 84, OSC_W - 12, 170), (OSC_X + 6, SMALL_Y - 70, OSC_W - 12, 128)]
     tab(skin, "MOSC", 0, comps, q)
 
@@ -417,22 +519,20 @@ LPG_DISP = (42, 124, 380, 110)
 
 def mosc_set_bg():
     img, d = page_canvas("MOSC · LPG · ENVELOPE · VOICE · OPTIONS", "PRESS MOSC AGAIN: THE OSCILLATOR", 1)
-    d = module_bg(img, LPG_X, LPG_W, "LOW-PASS GATE", "PER VOICE", MGREEN)
+    d = module_bg(img, LPG_X, LPG_W, "Gate", None, MGREEN, HW.TH_MI, ("low-pass", "gate"))
     x, y, w, h = LPG_DISP
     display_box(d, x, y, w, h)
     text(d, (x + 12, y + 16), "LEVEL", 9, MGREEN, "ls", 1.5)
     text(d, (x + 62, y + 16), "BRIGHTNESS", 9, M.AUX_HUE, "ls", 1.5)
     for i, lab in enumerate(["DECAY", "COLOUR", "AUX MIX", "LEVEL"]):
         knob_bg(img, LPG_X + 110 + (i % 2) * 200, 324 + (i // 2) * 146, 28, lab, MGREEN, (1, i + 1))
-    d = module_bg(img, ENV_X, ENV_W, "ENVELOPE", "AMOUNTS", BUILD_HUE)
+    d = module_bg(img, ENV_X, ENV_W, "Envelope", None, BUILD_HUE, HW.TH_MI)
     for k, (lab, sub) in enumerate([("ENV → PITCH", "FM"), ("ENV → TIMBRE", None), ("ENV → MORPH", None), ("FINE", "TUNE")]):
         row_bg(img, ENV_X, ENV_W, MOD_Y + 150 + k * 96, lab, BUILD_HUE, (2, k + 1), sub, k < 3)
-    d = module_bg(img, VOI_X, VOI_W, "VOICE", "POLY · TRIG", CREAM)
+    d = module_bg(img, VOI_X, VOI_W, "Voice", None, CREAM, HW.TH_MI)
     text(d, (VOI_X + VOI_W / 2, MOD_Y + 82), "POLY", 10, FAINT, "ms", 1.5)
     text(d, (VOI_X + VOI_W / 2, MOD_Y + 170), "TRIG", 10, FAINT, "ms", 1.5)
-    for i, t in enumerate(["TRIGGER PINGS THE GATE", "GATE HOLDS IT", "VEL ADDS THE PAD'S", "VELOCITY"]):
-        text(d, (VOI_X + VOI_W / 2, MOD_Y + 330 + i * 18), t, 9, FAINT, "ms", 1.1)
-    d = module_bg(img, OPT_X, OPT_W, "OPTIONS", "PLAITS PALETTE", "#F5B83D")
+    d = module_bg(img, OPT_X, OPT_W, "Options", None, "#F5B83D", HW.TH_MI)
     row_bg(img, OPT_X, OPT_W, MOD_Y + 110, "CHORD TABLE", "#F5B83D", (3, 1), None, False)
     for i, lab in enumerate(["AUX OUT", "SUB OSC", "HOLD", "ATTENUVERTERS"]):
         text(d, (OPT_X + 20, MOD_Y + [180, 250, 350, 420][i]), lab, 9, FAINT, "ls", 1.5)
@@ -458,7 +558,7 @@ def build_mosc_set(skin):
         comps.append(B.button(skin, "trig2_%d_on.png" % i, on, "trig2_%d_off.png" % i, off, i, 4,
                               VOI_X + 16 + (i % 2) * (tw + 6), MOD_Y + 178 + (i // 2) * 42, "trig"))
     comps += row_knob(skin, OPT_X, OPT_W, MOD_Y + 110, "chord_table", "#F5B83D")
-    comps[-1] = B.value_label(skin, OPT_X + 88, MOD_Y + 110, OPT_W - 150, 26, "chord_table", 12, CREAM,
+    comps[-1] = vlabel(skin, OPT_X + 88, MOD_Y + 110, OPT_W - 150, 26, "chord_table", 12, CREAM,
                               "left verticallyCentred")
     ow = OPT_W - 36
     comps += chips(skin, "auxm", "aux_mode", ["AUX", "STEREO", "SUB"], OPT_X + 18, MOD_Y + 188, ow, 28, CREAM, 10)
@@ -494,7 +594,7 @@ def fg_knob_xy(x, k):
 def rpl_bg():
     img, d = page_canvas("FLTR · FILTER · FG A · VCA", "MOSC  →  FLTR  →  VCA  →  GRAIN  →  REVERB")
     FH = A.FILT_HUE
-    d = module_bg(img, F_X, F_W, "FILTER", "4-POLE · V2164 + LM13700", FH)
+    d = module_bg(img, F_X, F_W, "Filter", None, FH, HW.TH_MI, ("multi-mode", "filter"))
     text(d, (F_X + F_W / 2, F_MODE_Y - 8), "MODE", 10, FAINT, "ms", 1.5)
     for i, lab in enumerate(["FREQ", "RES", "DRIVE", "MIX"]):
         knob_bg(img, F_X + 76 + i * 106, F_KNOB_Y, 34, lab, FH, (1, i + 1))
@@ -502,25 +602,18 @@ def rpl_bg():
     d.line([((F_X + 20) * S, 344 * S), ((F_X + F_W - 20) * S, 344 * S)], fill=A.hexc("#2A2E35"), width=S)
     knob_bg(img, F_KT[0], F_KT[1], 24, "KEY TRACK", CREAM)
     d = ImageDraw.Draw(img)
-    text(d, (F_KT[0], F_KT[1] + 66), "0 – 100%, SMOOTH", 9, FAINT, "ms", 1.2)
     text(d, (F_X + 320, 396), "QUALITY", 10, FAINT, "ms", 1.5)
-    text(d, (F_X + 320, 462), "HQ 4X · ECO 2X OVERSAMPLED", 9, FAINT, "ms", 1.2)
-    A.rrect(d, (F_X + 20, 510, F_X + F_W - 20, 582), 8, fill=A.hexc(DISPLAY_FILL), outline=A.hexc(CARD_LINE))
-    text(d, (F_X + F_W / 2, 538), "CIRCUIT-MODELLED ANALOG MULTI-MODE FILTER", 10, DIM, "ms", 1.8)
-    text(d, (F_X + F_W / 2, 558), "ZENER INPUT · V2164 POLES · OTA RESONANCE · OTA VCA OUT", 9, FAINT, "ms", 1.2,
-         "Regular")
     for x, w, title, sub, hue, labels, note in (
-            (FA_X, FA_W, "FG A", "INTO THE FILTER", A.FGA_HUE, ["RISE", "FALL", "SLOPE", "DEPTH"], "FIRES ON EVERY NOTE"),
-            (V_X, V_W, "VCA", "FG B · AFTER THE FILTER", A.FGB_HUE, ["RISE", "FALL", "SLOPE", "DEPTH"],
-             "DEPTH 0 OPEN · BELOW 0 DUCKS")):
-        d = module_bg(img, x, w, title, sub, hue)
+            (FA_X, FA_W, "FG A", None, A.FGA_HUE, ["RISE", "FALL", "SLOPE", "DEPTH"], None),
+            (V_X, V_W, "VCA", None, A.FGB_HUE, ["RISE", "FALL", "SLOPE", "DEPTH"], None)):
+        d = module_bg(img, x, w, "Function" if x == FA_X else "VCA", sub, hue, HW.TH_MI,
+                      ("generator", "A · to filter") if x == FA_X else ("FG B", "amplifier"))
         display_box(d, x + 20, SHAPE_BOX[0], w - 40, SHAPE_BOX[1])
         for k, lab in enumerate(labels):
             kx, ky = fg_knob_xy(x, k)
             knob_bg(img, kx, ky, 28, lab, hue, (2 if x == FA_X else 3, k + 1))
         d = ImageDraw.Draw(img)
         text(d, (x + w / 2, 514), "TO" if x == FA_X else "SHAPE", 10, FAINT, "ms", 1.5)
-        text(d, (x + w - 22, 580), note, 9, FAINT, "rs", 1.2)
     return img
 
 
@@ -576,64 +669,64 @@ GRN_SEED = ["NOTE", "MPC CLOCK", "LATCHED"]
 G_ROW0, G_ROWD = MOD_Y + 168, 96
 
 
-def g_knob_xy(k):
-    return GC[0][0] + 100 + (k % 2) * 220, MOD_Y + 252 + (k // 2) * 156
+# 1.2: laid out like the classic texture-synth panel: the four main knobs (Q1) in a row, each
+# with its scatter attenuverter (Q2) under it on a dotted line; density and the mix (Q3) at right.
+GK = [("TIME", 140, 280, 44), ("SIZE", 340, 300, 34), ("SHAPE", 540, 300, 34), ("PITCH", 740, 280, 44)]
+G_SY, G_SR = 478, 18                  # the scatter knobs
+G_RX = 862                            # the right section
+G_DEN = (1060, 300, 44)
+G_MIX = [("FEEDBACK", 935), ("DRY / WET", 1060), ("REVERB", 1185)]
+G_MY, G_MR = 478, 22
 
 
 def grn_bg():
     img, d = page_canvas("GRAIN · BEADS · GRANULAR", "MOSC  →  FLTR  →  VCA  →  GRAIN  →  REVERB")
     GH, RH, MH = A.GRN_HUE, A.GRN_RND_HUE, A.GRN_MIX_HUE
-    d = module_bg(img, G_X, G_W, "GRAIN", "BEADS · GRANULAR", GH)
-    for x in (GC[1][0] - 14, GC[2][0] - 14):
-        d.line([(x * S, (MOD_Y + 66) * S), (x * S, (MOD_Y + MOD_H - 40) * S)], fill=A.hexc("#2A2E35"), width=S)
-    x, w = GC[0]
-    text(d, (x + w / 2, MOD_Y + 76), "QUALITY", 10, FAINT, "ms", 1.5)
-    text(d, (x + w / 2, MOD_Y + 138), "SEED", 10, FAINT, "ms", 1.5)
-    for k, lab in enumerate(["TIME", "SIZE", "SHAPE", "PITCH"]):
-        kx, ky = g_knob_xy(k)
-        knob_bg(img, kx, ky, 32, lab, GH, (1, k + 1))
+    d = module_bg(img, G_X, G_W, "Grain", None, GH, HW.TH_MI, ("texture", "granulator"))
+    text(d, (42 + 195, MOD_Y + 76), "QUALITY", 10, FAINT, "ms", 1.5)
+    text(d, (452 + 195, MOD_Y + 76), "SEED", 10, FAINT, "ms", 1.5)
+    for k, (lab, cx, cy, r) in enumerate(GK):
+        knob_bg(img, cx, cy, r, lab, GH, (1, k + 1))
+        knob_head(img, cx, G_SY, G_SR, "", False, (2, k + 1), RH, qside=True)
+        d = ImageDraw.Draw(img)
+        HW.dotted(d, [(cx, cy + r + 58), (cx, G_SY - G_SR - 12)])
     d = ImageDraw.Draw(img)
-    x, w = GC[1]
-    text(d, (x + w / 2, MOD_Y + 92), "HOW FAR EACH GRAIN WANDERS FROM ITS KNOB", 9, FAINT, "ms", 1.2)
-    text(d, (x + w / 2, MOD_Y + 110), "RIGHT OF NOON: EVERY GRAIN · LEFT: SOME", 9, FAINT, "ms", 1.2)
-    for k, lab in enumerate(["TIME ±", "SIZE ±", "SHAPE ±", "PITCH ±"]):
-        row_bg(img, x, w, G_ROW0 + k * G_ROWD, lab, RH, (2, k + 1), "SCATTER" if k == 0 else None, k < 3)
-    x, w = GC[2]
-    for k, (lab, sub) in enumerate([("DENSITY", "NOON: ONE PER SEED"), ("FEEDBACK", "RE-GRAIN"), ("DRY / WET", None),
-                                    ("REVERB", "SAME AS MOSC")]):
-        row_bg(img, x, w, G_ROW0 + k * G_ROWD, lab, MH, (3, k + 1), sub, k < 3)
+    text(d, (42, G_SY), "SCATTER", 10, FAINT, "lm", 1.5)
+    d.line([(G_RX * S, (MOD_Y + 70) * S), (G_RX * S, (MOD_Y + MOD_H - 40) * S)], fill=A.hexc("#C9CCD0"), width=S)
+    cx, cy, r = G_DEN
+    knob_bg(img, cx, cy, r, "DENSITY", MH, (3, 1))
+    for k, (lab, mx) in enumerate(G_MIX):
+        knob_bg(img, mx, G_MY, G_MR, lab, MH, (3, k + 2))
     return img
 
 
 def grn_buffer_label(q):
     img = A.canvas(200, 18)
-    text(ImageDraw.Draw(img), (200, 9), "BUFFER %.1f S" % B.GRN_BUFFER_S[q], 10, A.GRN_HUE, "rm", 1.5)
+    text(ImageDraw.Draw(img), (200, 9), "BUFFER %.1f S" % B.GRN_BUFFER_S[q], 10, "#3C7F8C", "rm", 1.5)
     return A.finish(img)
 
 
 def build_grain(skin):
     comps = [B.image_entry(B.save_bg(skin, "grn_bg.png", grn_bg()), 0, 0, W, H)]
     GH, RH, MH = A.GRN_HUE, A.GRN_RND_HUE, A.GRN_MIX_HUE
-    x, w = GC[0]
-    comps += chips(skin, "grnq", "grn_quality", GRN_QUALITY, x, MOD_Y + 84, w, 32, MH, 11)
-    comps += chips(skin, "grns", "grn_seed", GRN_SEED, x, MOD_Y + 146, w, 32, GH, 11)
-    for k, (key, bip) in enumerate([("grn_time", False), ("grn_size", False), ("grn_shape", False), ("grn_pitch", True)]):
-        kx, ky = g_knob_xy(k)
-        comps += knob(skin, kx, ky, 32, key, GH, bip, 150, 15)
-    x, w = GC[1]
-    for k, key in enumerate(["grn_time_rnd", "grn_size_rnd", "grn_shape_rnd", "grn_pitch_rnd"]):
-        comps += row_knob(skin, x, w, G_ROW0 + k * G_ROWD, key, RH, True)
-    x, w = GC[2]
+    comps += chips(skin, "grnq", "grn_quality", GRN_QUALITY, 42, MOD_Y + 84, 390, 32, MH, 11)
+    comps += chips(skin, "grns", "grn_seed", GRN_SEED, 452, MOD_Y + 84, 390, 32, GH, 11)
+    for k, ((lab, cx, cy, r), key, bip) in enumerate(zip(GK, ["grn_time", "grn_size", "grn_shape", "grn_pitch"],
+                                                        [False, False, False, True])):
+        comps += knob(skin, cx, cy, r, key, GH, bip, 150, 15)
+        comps += knob(skin, cx, G_SY, G_SR, key + "_rnd", RH, True, 120, 13)
+    x, w = G_RX + 20, 1238 - G_RX - 20
     hw = (w - 8) / 2
-    comps.append(toggle_chip(skin, "grnh_grn_freeze", "FREEZE", x, MOD_Y + 66, int(hw), 32, GH, "grn_freeze", 11))
-    comps += chips(skin, "grnh_grn_on", "grn_on", ["BYPASS", "ON"], x + hw + 8, MOD_Y + 66, hw, 32, CREAM, 11)
+    comps.append(toggle_chip(skin, "grnh_grn_freeze", "FREEZE", x, MOD_Y + 84, int(hw), 32, GH, "grn_freeze", 11))
+    comps += chips(skin, "grnh_grn_on", "grn_on", ["BYPASS", "ON"], x + hw + 8, MOD_Y + 84, hw, 32, CREAM, 11)
     for q in range(4):
-        comps.append(B.image_entry(skin.image("grn_buf_%d.png" % q, grn_buffer_label(q)), x + w - 200, MOD_Y + 110,
+        comps.append(B.image_entry(skin.image("grn_buf_%d.png" % q, grn_buffer_label(q)), x + w - 200, MOD_Y + 124,
                                    200, 18, inval=["IndexedEnabling/%d/4/%s" % (q, B.P("grn_quality"))]))
-    for k, (key, bip) in enumerate([("grn_density", True), ("grn_feedback", False), ("grn_mix", False), ("spring", False)]):
-        comps += row_knob(skin, x, w, G_ROW0 + k * G_ROWD, key, MH, bip)
-    q = [(GC[0][0] - 8, MOD_Y + 186, GC[0][1] + 16, 320), (GC[1][0] - 8, G_ROW0 - 34, GC[1][1] + 16, 4 * G_ROWD - 18),
-         (GC[2][0] - 8, G_ROW0 - 34, GC[2][1] + 16, 4 * G_ROWD - 18)]
+    cx, cy, r = G_DEN
+    comps += knob(skin, cx, cy, r, "grn_density", MH, True, 150, 15)
+    for (lab, mx), key in zip(G_MIX, ["grn_feedback", "grn_mix", "spring"]):
+        comps += knob(skin, mx, G_MY, G_MR, key, MH, False, 110, 13)
+    q = [(40, 200, 804, 190), (40, G_SY - 40, 804, 84), (G_RX + 8, 222, 1250 - G_RX - 8, 340)]
     tab(skin, "GRAIN", 2, comps, q)
 
 
@@ -655,7 +748,7 @@ MT_ROW0, MT_ROWD = MOD_Y + 200, 82
 def mrb_bg():
     img, d = page_canvas("TURING · SEQUENCE · t · X · DÉJÀ VU", "PRESS TURING AGAIN: X SLOTS", 0)
     T, X, DV = A.T_HUE, A.X_HUE, A.DV_HUE
-    d = module_bg(img, SQ_X, SQ_W, "SEQUENCE", "LAST 16 STEPS · DÉJÀ VU LOOP", X)
+    d = module_bg(img, SQ_X, SQ_W, "SEQUENCE", None, X, HW.TH_BLACK, HW.g_note)
     x, y, w, h = SQ_BOX
     display_box(d, x, y, w, h)
     gx1 = GX0 + 16 * CW
@@ -672,22 +765,21 @@ def mrb_bg():
         for k in range(16):
             cx = GX0 + k * CW + CW / 2
             A.rrect(d, (cx - CW * 0.3, (ty0 + ty1) / 2 - 1, cx + CW * 0.3, (ty0 + ty1) / 2 + 1), 1, fill=A.hexc("#1E2329"))
-    A.rrect(d, (x, 404, x + w, 482), 10, fill=A.hexc(DISPLAY_FILL), outline=A.hexc(CARD_LINE))
+    display_box(d, x, 404, w, 78)
     text(d, (DIST[0], 414), "DISTRIBUTION", 9, FAINT, "ls", 1.8)
     text(d, (SQ_X + 28, 527), "CLOCK", 10, FAINT, "lm", 1.5)
-    d = module_bg(img, T_X, T_W, "t", "TRIGGERS", T)
+    d = module_bg(img, T_X, T_W, "t", None, T, HW.TH_SILVER, HW.g_dots)
     text(d, (T_X + 24, MOD_Y + 141), "RANGE", 9, FAINT, "lm", 1.5)
     for k, (lab, sub) in enumerate([("RATE", None), ("BIAS", "HOW OFTEN"), ("JITTER", None), ("GATE", "NOTE LENGTH")]):
         row_bg(img, T_X, T_W, MT_ROW0 + k * MT_ROWD, lab, T, (1, k + 1), sub, k < 3)
-    d = module_bg(img, X_X, X_W, "X", "PITCH", X)
+    d = module_bg(img, X_X, X_W, "X", None, X, HW.TH_SILVER, HW.g_wave)
     for k, (lab, sub) in enumerate([("SPREAD", None), ("BIAS", "LOW TO HIGH"), ("STEPS", "SMOOTH TO SCALE"),
                                     ("RANGE", None)]):
         row_bg(img, X_X, X_W, MT_ROW0 + k * MT_ROWD, lab, X, (2, k + 1), sub, k < 3)
-    d = module_bg(img, DV_X, DV_W, "DÉJÀ VU", "LOOP", DV)
+    d = module_bg(img, DV_X, DV_W, "DÉJÀ VU", None, DV, HW.TH_PURPLE, HW.g_loop)
     knob_bg(img, DV_X + DV_W / 2, MOD_Y + 140, 30, "DÉJÀ VU", DV, (3, 1))
     knob_bg(img, DV_X + DV_W / 2, MOD_Y + 290, 30, "LENGTH", DV, (3, 2))
     d = ImageDraw.Draw(img)
-    text(d, (DV_X + DV_W / 2, MOD_Y + 392), "LOCK WHICH LOOPS", 9, FAINT, "ms", 1.2)
     return img
 
 
@@ -793,7 +885,6 @@ def route_x_bg():
         d = ImageDraw.Draw(img)
         text(d, (x + 20, XS_METER_Y - 8), "NOW", 9, FAINT, "ls", 1.5)
         text(d, (x + w / 2, XS_SHAPE_Y - 8), "SHAPE", 9, FAINT, "ms", 1.5)
-        text(d, (x + w / 2, XS_SHAPE_Y + 52), "ADDS TO FG1–FG4 ON THE SAME DESTINATION", 8, FAINT, "ms", 0.6)
     return img
 
 
@@ -878,7 +969,6 @@ def fg_bg():
         text(d, (x + 20, G1_BOX_Y - 6), "TO", 9, FAINT, "ls", 1.5)
         for k, lab in enumerate(["RISE", "FALL", "SLOPE", "DEPTH"]):
             row_bg(img, x, w, G1_ROW0 + k * G1_ROWD, lab, hue, (g + 1, k + 1), None, True)
-        text(d, (x + 90, G1_CLK_Y - 6), "CLOCK", 9, FAINT, "ls", 1.5)
     return img
 
 
@@ -918,7 +1008,7 @@ def build_fg(skin):
         note = A.canvas(int(cw), 48)
         nd = ImageDraw.Draw(note)
         A.rrect(nd, (0.5, 0.5, cw - 0.5, 47.5), 8, outline=A.hexc(CARD_LINE))
-        text(nd, (cw / 2, 24), "TURN ON LOOP TO SYNC TO THE MPC", 9, FAINT, "mm", 1.2)
+        text(nd, (cw / 2, 24), "LOOP TO SYNC", 9, FAINT, "mm", 1.2)
         comps.append(B.image_entry(skin.image("fgclk_note_%d.png" % int(cw), A.finish(note)), x + 18, G1_CLK_Y, int(cw), 48,
                                    inval=["IndexedEnabling/0/2/%s" % B.P("s%d_loop" % n)]))
     for c in comps[1:]:
@@ -974,7 +1064,8 @@ SG_KX = (SG_X + 99, SG_X + 297)
 SG_KY = (356, 504)
 LN_CW = (DS_W - 60) / 2
 LN_Y0, LN_DY, LN_H = MOD_Y + 90, 64, 56
-RND_W, RND_H, RND_Y = 560, 120, 452
+RND_W, RND_H = 420, 122
+BOX_W, BOX_H, BOX_Y = 780, 150, MOD_Y + 352
 LPICK = "Local/9/lanePick"
 LPICK_CLOSED = "IndexedEnabling/0/9/" + LPICK
 
@@ -1009,8 +1100,10 @@ def signs_bg():
         A.rrect(d, (lx, ly, lx + LN_CW, ly + LN_H), 10, fill=A.hexc(CARD_FILL), outline=A.hexc(CARD_LINE))
         d.ellipse([(lx + 12) * S, (ly + 16) * S, (lx + 36) * S, (ly + 40) * S], fill=A.hexc(LANE_COLS[i]))
         text(d, (lx + 24, ly + 28), str(i + 1), 12, "#0B0D10", "mm", 0, "Bold")
-    text(d, (DS_X + DS_W / 2, LN_Y0 + 4 * LN_DY + 14), "TAP A LANE TO PICK WHERE IT GOES · LANE AND LANE AMT SET EACH LANE'S AMOUNT",
-         9, FAINT, "ms", 1.4)
+    # the dice box: RANDOM, and how many lanes it deals (the first N; the rest keep theirs)
+    bx0 = DS_X + (DS_W - BOX_W) / 2
+    A.rrect(d, (bx0, BOX_Y, bx0 + BOX_W, BOX_Y + BOX_H), 14, fill=A.hexc(CARD_FILL), outline=A.hexc(SIGNS_C, 120))
+    text(d, (bx0 + 14 + RND_W + 20, BOX_Y + 32), "LANES", 10, FAINT, "ls", 1.8, "Bold")
     return img
 
 
@@ -1025,7 +1118,7 @@ def random_button(w, h, on):
     for px, py in ((-13, -13), (13, -13), (0, 0), (-13, 13), (13, 13)):
         d.ellipse([(cx + px - 5) * S, (cy + py - 5) * S, (cx + px + 5) * S, (cy + py + 5) * S], fill=ink)
     text(d, (x0 + 100, h / 2 - 10), "RANDOM", 28, ink, "lm", 4.0, "Bold")
-    text(d, (x0 + 102, h / 2 + 22), "DEAL 8 NEW DESTINATIONS", 11, "#0B0D10" if on else DIM, "lm", 1.6)
+    text(d, (x0 + 102, h / 2 + 22), "DEAL NEW DESTINATIONS", 11, "#0B0D10" if on else DIM, "lm", 1.6)
     return A.finish(img)
 
 
@@ -1109,12 +1202,21 @@ def build_signs(skin):
         sel = ["IndexedEnabling/%d/8/%s" % (i, B.P("lane_sel"))]
         comps.append(B.image_entry(skin.image("lane_ring_%d.png" % i, lane_ring(lw, LN_H, LANE_COLS[i])), lx, ly, lw, LN_H,
                                    inval=sel))
-        comps.append(B.value_label(skin, lx + 48, ly + 6, lw - 90, 16, "lane%d_amt" % (i + 1), 11, DIM, "left verticallyCentred"))
-        comps.append(B.value_label(skin, lx + 48, ly + 22, lw - 90, 28, "lane%d_dest" % (i + 1), 17, CREAM,
+        comps.append(vlabel(skin, lx + 48, ly + 6, lw - 90, 16, "lane%d_amt" % (i + 1), 11, DIM, "left verticallyCentred"))
+        comps.append(vlabel(skin, lx + 48, ly + 22, lw - 90, 28, "lane%d_dest" % (i + 1), 17, CREAM,
                                    "left verticallyCentred"))
         comps.append(lane_button(skin, "lane_box_%d.png" % lw, B.picker_box(lw, LN_H), i + 1, lx, ly))
+    bx0 = DS_X + (DS_W - BOX_W) / 2
     comps.append(B.toggle(skin, "srand_on.png", random_button(RND_W, RND_H, True), "srand_off.png",
-                          random_button(RND_W, RND_H, False), DS_X + (DS_W - RND_W) / 2, RND_Y, "signs_random"))
+                          random_button(RND_W, RND_H, False), bx0 + 14, BOX_Y + 14, "signs_random"))
+    lx0 = bx0 + 14 + RND_W + 20
+    cwid = (bx0 + BOX_W - 14 - lx0 - 18) / 4
+    for k in range(8):
+        iw = int(round(cwid))
+        on = A.chip(iw, 42, str(k + 1), True, SIGNS_C, size=12, radius=8)
+        off = A.chip(iw, 42, str(k + 1), False, SIGNS_C, size=12, radius=8)
+        comps.append(B.button(skin, "rlanes_%d_on.png" % k, on, "rlanes_%d_off.png" % k, off, k, 8,
+                              lx0 + (k % 4) * (cwid + 6), BOX_Y + 44 + (k // 4) * 50, "signs_rand_n"))
     for c in comps[first:]:
         c["bounds"]["additionalInvalidatingHandles"].append(LPICK_CLOSED)
     comps += lane_pickers(skin)

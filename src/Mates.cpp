@@ -139,14 +139,20 @@ public:
     void signsRandom()
     {
         if (getInt(P_SIGNS_RANDOM) == 0) return;
+        // 1.2 (as Friends 1.3.7): RANDOM deals only the first N lanes; the rest keep theirs
+        // and stay out of the pool, so no two lanes share a destination
+        const int nl = std::max(1, std::min(8, getInt(P_SIGNS_RAND_N)));
         std::vector<int> pool;
         for (int o = 1; o < ROUTE_TARGET_N; ++o)
         {
             const int d = ROUTE_TARGET[o];
-            if (d != P_COARSE && d != P_MODEL && d != P_LEVEL && d != P_FINE && d != P_RPL_MIX && d != P_RPB_DEPTH)
+            bool kept = false;
+            for (int l = nl; l < 8; ++l)
+                kept = kept || getInt(P_LANE1_DEST + l) == o;
+            if (!kept && d != P_COARSE && d != P_MODEL && d != P_LEVEL && d != P_FINE && d != P_RPL_MIX && d != P_RPB_DEPTH)
                 pool.push_back(o);
         }
-        for (int l = 0; l < 8 && !pool.empty(); ++l)
+        for (int l = 0; l < nl && !pool.empty(); ++l)
         {
             const size_t k = (size_t)(rnd() * (float)pool.size()) % pool.size();
             set(P_LANE1_DEST + l, (float)pool[k]);

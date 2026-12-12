@@ -276,6 +276,34 @@ inline int route_target(const Core *t, int k) {
  * destination (ROUTE's list) and depth. Layout shared with gen_params.py (XSLOT_KEYS). */
 static const int XSLOT_SRC[4] = {P_S5_TYPE, P_S5_ATTACK, P_S5_DECAY, P_S5_RELEASE};
 static const int XSLOT_DEST[4] = {P_S5_SHAPE, P_S5_RATE, P_S5_SYNC, P_S5_SUSTAIN};
+
+/* 1.2 VCA (from ModConcepts Friends 1.3.7): Yves Usson's YuSynth discrete VCA, modelled at
+ * circuit level. The input reaches the Q1/Q2 differential pair through 100k / 470R (5 V in is
+ * ~23 mV across the pair); Q3 turns the CV into the pair's tail current, linear above its
+ * turn-on; the output op-amp takes the collectors' difference, unity at full CV. Character:
+ * the pair's tanh (clean to ~10 Vpp, then an odd-harmonic squash), a trace of 2nd harmonic
+ * from the Vbe residual after trim, a soft turn-on at the bottom of the CV (tails fade, not
+ * snap), a little CV feedthrough, and the TL072's rails at about +/-13.5 V. */
+static inline float vca_tanh(float x)
+{
+    if (x > 3.f) return 1.f;
+    if (x < -3.f) return -1.f;
+    const float x2 = x * x;
+    return x * (27.f + x2) / (27.f + 9.f * x2);
+}
+static inline float vca_step(float x, float cv)
+{
+    const float kVin = 5.0f * 470.0f / 100470.0f, k2Vt = 2.0f * 0.02585f;
+    const float kOff = 0.00025f, kBleed = 0.004f, kn = 0.012f;
+    const float c = cv > 0.f ? cv : 0.f;
+    const float it = 0.5f * (c + sqrtf(c * c + kn * kn)) - 0.5f * kn;
+    const float vd = x * kVin + kOff;
+    float y = it * (vca_tanh(vd / k2Vt) - vca_tanh(kOff / k2Vt)) * (k2Vt / kVin) + it * kBleed;
+    const float a = fabsf(y);
+    if (a > 2.3f) y = copysignf(2.3f + 0.4f * vca_tanh((a - 2.3f) * 2.5f), y);
+    return y;
+}
+
 static const int XSLOT_DEPTH[4] = {P_S5_SLOPE, P_S5_LOOP, P_S5_DEPTH, P_POSITION_LOGIC};
 /* The destination after ROUTE's list is Notes: the slot's output plays notes. */
 inline bool xslot_notes(const Core *t, int k) {
@@ -295,7 +323,7 @@ inline int quartic_dest(const Core *t, int d) {
 /* Display-only parameters, written by the shell for the skin's film strips. */
 inline int is_display_param(int i) {
     return (i >= P_S1_SCOPE && i <= P_S4_SCOPE) || (i >= P_MOSC_WAVE && i <= P_POSITION_OUT) ||
-           (i >= P_SPARE5 && i <= P_PAL_SOURCE) || (i >= P_SLOT1_ENG && i <= P_SLOT32_ENG) || (i >= P_PAL_PLAYING && i <= P_PAL_DET8) ||
+           (i >= P_SPARE6 && i <= P_PAL_SOURCE) || (i >= P_SLOT1_ENG && i <= P_SLOT32_ENG) || (i >= P_PAL_PLAYING && i <= P_PAL_DET8) ||
            (i >= P_MRB_COL1 && i <= P_MRB_DIST) || (i >= P_RPL_SWEEP && i <= P_RPB_SHAPE) ||
            (i >= P_GRN_CLOUD && i <= P_GRN_STRIP) || (i >= P_MRB_L2_1 && i <= P_MRB_X3);
 }
@@ -1581,8 +1609,8 @@ inline void run_block(Core *t) {
             l = dl + (t->riple[0].process(l, rpl_mode) - dl) * rpl_mix;
             r = dr + (t->riple[1].process(r, rpl_mode) - dr) * rpl_mix;
         }
-        frames[i].l = l * vg;
-        frames[i].r = r * vg;
+        frames[i].l = vca_step(l, vg);
+        frames[i].r = vca_step(r, vg);
     }
 
     /* GRAIN: Beads' granular processor, fed by everything before it, into the reverb. */

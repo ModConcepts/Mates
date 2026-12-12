@@ -362,7 +362,9 @@ SIGNS_PARAMS = [
 ]
 # FG1-FG4 RETRIG: a looping generator restarts its cycle on each note (Off: it runs on).
 SIGNS_PARAMS += [("s%d_retrig" % n, "FG%d Retrig" % n, "opt", "onoff", "Off") for n in range(1, 5)]
-SIGNS_PARAMS += [("spare%d" % n, "Unused %d" % n, "disp", 0.0, "live") for n in range(5, 11)]
+# 1.2: RANDOM deals only the first N lanes (as Friends 1.3.7); the rest keep theirs
+SIGNS_PARAMS += [("signs_rand_n", "Signs Rand Lanes", "int", (1, 8, 8, ""))]
+SIGNS_PARAMS += [("spare%d" % n, "Unused %d" % n, "disp", 0.0, "live") for n in range(6, 11)]
 assert len(SIGNS_PARAMS) == MAX_SLOTS
 PARAMS += SIGNS_PARAMS
 PAL_DISPLAY = ["pal_slots", "pal_tables", "pal_source"]
