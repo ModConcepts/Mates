@@ -768,15 +768,19 @@ def mrb_bg():
     display_box(d, x, 404, w, 78)
     text(d, (DIST[0], 414), "DISTRIBUTION", 9, FAINT, "ls", 1.8)
     text(d, (SQ_X + 28, 527), "CLOCK", 10, FAINT, "lm", 1.5)
-    d = module_bg(img, T_X, T_W, "t", None, T, HW.TH_SILVER, HW.g_dots)
+    # 1.2: t, X and DÉJÀ VU are one silver module, three sections under one face
+    d = module_bg(img, T_X, DV_X + DV_W - T_X, "", None, X, HW.TH_SILVER, HW.g_dots)
+    for sx, sw, name in ((T_X, T_W, "t"), (X_X, X_W, "X"), (DV_X, DV_W, "DÉJÀ VU")):
+        text(d, (sx + sw / 2, MOD_Y + 32), name, 21, CREAM, "ms", 1.5, "Bold")
+    for dx in ((T_X + T_W + X_X) / 2, (X_X + X_W + DV_X) / 2):
+        d.line([(dx * S, (MOD_Y + 16) * S), (dx * S, (MOD_Y + MOD_H - 36) * S)],
+               fill=A.hexc(HW.TH_SILVER["tick"], 90), width=S)
     text(d, (T_X + 24, MOD_Y + 141), "RANGE", 9, FAINT, "lm", 1.5)
     for k, (lab, sub) in enumerate([("RATE", None), ("BIAS", "HOW OFTEN"), ("JITTER", None), ("GATE", "NOTE LENGTH")]):
         row_bg(img, T_X, T_W, MT_ROW0 + k * MT_ROWD, lab, T, (1, k + 1), sub, k < 3)
-    d = module_bg(img, X_X, X_W, "X", None, X, HW.TH_SILVER, HW.g_wave)
     for k, (lab, sub) in enumerate([("SPREAD", None), ("BIAS", "LOW TO HIGH"), ("STEPS", "SMOOTH TO SCALE"),
                                     ("RANGE", None)]):
         row_bg(img, X_X, X_W, MT_ROW0 + k * MT_ROWD, lab, X, (2, k + 1), sub, k < 3)
-    d = module_bg(img, DV_X, DV_W, "DÉJÀ VU", None, DV, HW.TH_PURPLE, HW.g_loop)
     knob_bg(img, DV_X + DV_W / 2, MOD_Y + 140, 30, "DÉJÀ VU", DV, (3, 1))
     knob_bg(img, DV_X + DV_W / 2, MOD_Y + 290, 30, "LENGTH", DV, (3, 2))
     d = ImageDraw.Draw(img)
