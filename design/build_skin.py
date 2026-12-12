@@ -1011,19 +1011,21 @@ def local_button(skin, file, img, bid, x, y, inval=None, handle=PICK):
     return custom(key, file, x, y, w, h, handle, inval=inval)
 
 
-def picker_opener(skin, k, x, y, w, dest_key=None, handle=PICK):
+def picker_opener(skin, k, x, y, w, dest_key=None, handle=PICK, h=None, size=19):
     """The bank's destination box: shows where it sends; a tap anywhere on it opens its picker."""
-    h = ROUTE_BOX[1]
+    tall = h is None
+    h = h or ROUTE_BOX[1]
     dest_key = dest_key or "route%d_dest" % (k + 1)
     pfx = "route_pick" if handle == PICK else "xroute_pick"
     # bottom to top: the box's fill, the destination's name, then the button over the whole
     # box (its picture just the outline and chevron), so a tap anywhere lands on the button
     fill = A.canvas(w, h)
     A.rrect(ImageDraw.Draw(fill), (0, 0, w, h), 10, fill=A.hexc("#0F1215"))
-    skin.image("route_pick_fill_%d.png" % w, A.finish(fill))
-    comps = [image_entry("route_pick_fill_%d.png" % w, x, y, w, h)]
-    comps.append(value_label(skin, x + 16, y, w - 56, h, dest_key, 19, A.CREAM, "left verticallyCentred"))
-    comps.append(local_button(skin, "%s_%d.png" % (pfx, w), picker_box(w, h), k + 1, x, y, handle=handle))
+    tag = "%d" % w if tall else "%dx%d" % (w, h)
+    skin.image("route_pick_fill_%s.png" % tag, A.finish(fill))
+    comps = [image_entry("route_pick_fill_%s.png" % tag, x, y, w, h)]
+    comps.append(value_label(skin, x + 16, y, w - 56, h, dest_key, size, A.CREAM, "left verticallyCentred"))
+    comps.append(local_button(skin, "%s_%s.png" % (pfx, tag), picker_box(w, h), k + 1, x, y, handle=handle))
     return comps
 
 

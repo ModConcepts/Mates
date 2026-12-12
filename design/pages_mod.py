@@ -230,6 +230,9 @@ def strip(skin, r, col, bip, line=False, kind=None):
     if kind == "cream":
         file = "hwc_%d.png" % r
         return file, skin.images.get(file) or HW.cream_knob_strip(r, B.KF)
+    if kind == "cream_dk":
+        file = "hwcd_%d.png" % r
+        return file, skin.images.get(file) or HW.cream_knob_strip(r, B.KF, "#25272B")
     if kind == "chicken":
         file = "hwh_%d.png" % r
         return file, skin.images.get(file) or HW.chicken_strip(r, B.KF)
@@ -748,7 +751,8 @@ MT_ROW0, MT_ROWD = MOD_Y + 200, 82
 def mrb_bg():
     img, d = page_canvas("TURING · SEQUENCE · t · X · DÉJÀ VU", "PRESS TURING AGAIN: X SLOTS", 0)
     T, X, DV = A.T_HUE, A.X_HUE, A.DV_HUE
-    d = module_bg(img, SQ_X, SQ_W, "SEQUENCE", None, X, HW.TH_BLACK, HW.g_note)
+    # 1.2: SEQUENCE, t, X and DÉJÀ VU are one silver module, four sections under one face
+    d = module_bg(img, SQ_X, DV_X + DV_W - SQ_X, "", None, X, HW.TH_SILVER, HW.g_dots)
     x, y, w, h = SQ_BOX
     display_box(d, x, y, w, h)
     gx1 = GX0 + 16 * CW
@@ -769,10 +773,9 @@ def mrb_bg():
     text(d, (DIST[0], 414), "DISTRIBUTION", 9, FAINT, "ls", 1.8)
     text(d, (SQ_X + 28, 527), "CLOCK", 10, FAINT, "lm", 1.5)
     # 1.2: t, X and DÉJÀ VU are one silver module, three sections under one face
-    d = module_bg(img, T_X, DV_X + DV_W - T_X, "", None, X, HW.TH_SILVER, HW.g_dots)
-    for sx, sw, name in ((T_X, T_W, "t"), (X_X, X_W, "X"), (DV_X, DV_W, "DÉJÀ VU")):
+    for sx, sw, name in ((SQ_X, SQ_W, "SEQUENCE"), (T_X, T_W, "t"), (X_X, X_W, "X"), (DV_X, DV_W, "DÉJÀ VU")):
         text(d, (sx + sw / 2, MOD_Y + 32), name, 21, CREAM, "ms", 1.5, "Bold")
-    for dx in ((T_X + T_W + X_X) / 2, (X_X + X_W + DV_X) / 2):
+    for dx in ((SQ_X + SQ_W + T_X) / 2, (T_X + T_W + X_X) / 2, (X_X + X_W + DV_X) / 2):
         d.line([(dx * S, (MOD_Y + 16) * S), (dx * S, (MOD_Y + MOD_H - 36) * S)],
                fill=A.hexc(HW.TH_SILVER["tick"], 90), width=S)
     text(d, (T_X + 24, MOD_Y + 141), "RANGE", 9, FAINT, "lm", 1.5)
@@ -961,64 +964,106 @@ def fg_depth_key(g):
     return "fg%d_%s" % (g + 1, B.DESTS[g + 1])
 
 
+FG_INK = "#141518"
+
+
 def fg_bg():
+    """1.2 (after Friends 1.4.0): FG modules after a classic silver function generator: RISE and
+    FALL as big graphic arrows, CYCLE (loop) and RETRIG push buttons with LEDs, a LOG - EXP slope
+    knob, EOR / EOC lamps over a square-wave line."""
     img, d = page_canvas("FG · FUNCTION GENERATORS", None, 0)
+    th, INK, Y = HW.TH_SILVER, FG_INK, MOD_Y
     for g in range(4):
         x, w = mod_x(4, g)
-        hue = A.FG_HUES[g]
-        d = module_bg(img, x, w, "FG %d" % (g + 1), "ROUTING SLOT %d" % (g + 1), hue)
-        display_box(d, x + 18, G1_DISP[0], w - 36, G1_DISP[1])
-        text(d, (x + 205, G1_CHIP_Y + 18), "EOR", 9, DIM, "ls", 1.2)
-        text(d, (x + 255, G1_CHIP_Y + 18), "EOC", 9, DIM, "ls", 1.2)
-        text(d, (x + 20, G1_BOX_Y - 6), "TO", 9, FAINT, "ls", 1.5)
-        for k, lab in enumerate(["RISE", "FALL", "SLOPE", "DEPTH"]):
-            row_bg(img, x, w, G1_ROW0 + k * G1_ROWD, lab, hue, (g + 1, k + 1), None, True)
+        d = module_bg(img, x, w, "FG %d" % (g + 1), None, A.FG_HUES[g], th, HW.g_env)
+        display_box(d, x + 16, Y + 42, w - 32, 60)
+        text(d, (x + 66, Y + 145), "CYCLE", 12, INK, "lm", 3.0, "Light")
+        text(d, (x + 40, Y + 386), "RETRIG", 10, INK, "mm", 2.0, "Light")
+        HW.arrow_band(img, (x + 14, Y + 238), (x + w - 6, Y + 184), 15, 30, 20, "#3A3E44", "RISE", "#D7DADF", 11)
+        HW.arrow_band(img, (x + w - 20, Y + 222), (x + 10, Y + 290), 15, 30, 20, "#3A3E44", "FALL", "#D7DADF", 11)
+        d = ImageDraw.Draw(img)
+        col = A.FG_HUES[g]
+        for kx, ky in ((x + w - 58, Y + 146), (x + w - 58, Y + 278)):
+            HW.knob_shadow(img, kx, ky, 25, 5, 5, 190)
+        d = ImageDraw.Draw(img)
+        qbadge(d, x + w - 120, Y + 162, g + 1, 1, col)
+        qbadge(d, x + w - 120, Y + 308, g + 1, 2, col)
+        sx, sy = x + w - 58, Y + 356
+        HW.hw_arc(d, sx, sy, 32, -125, 125, INK, 1.6)
+        text(d, (sx - 38, sy + 26), "LOG", 11, INK, "mm", 2.0, "Light")
+        text(d, (sx + 38, sy + 26), "EXP", 11, INK, "mm", 2.0, "Light")
+        HW.knob_shadow(img, sx, sy, 22, 5, 5, 190)
+        d = ImageDraw.Draw(img)
+        qbadge(d, sx, sy + 49, g + 1, 3, col)
+        dx_, dy_ = x + 124, Y + 356
+        HW.knob_shadow(img, dx_, dy_, 18, 3, 3, 170)
+        HW.hw_ticks(ImageDraw.Draw(img), dx_, dy_, 18, th)
+        d = ImageDraw.Draw(img)
+        text(d, (dx_, dy_ - 32), "DEPTH", 11, INK, "mm", 2.5, "Light")
+        qbadge(d, dx_, dy_ + 49, g + 1, 4, col)
+        text(d, (x + 18, Y + 428), "TO", 11, INK, "lm", 3.0, "Light")
+        for lx, lab in ((x + 52, "EOR"), (x + w / 2 + 24, "EOC")):
+            d.ellipse([(lx - 8) * S, (Y + 454) * S, (lx + 8) * S, (Y + 470) * S], fill=A.hexc("#1A1C1F"))
+            text(d, (lx + 14, Y + 462), lab, 11, INK, "lm", 2.5, "Light")
+        sq = [(x + 18, Y + 488), (x + 34, Y + 488), (x + 34, Y + 476), (x + 70, Y + 476), (x + 70, Y + 488),
+              (x + w / 2 + 6, Y + 488), (x + w / 2 + 6, Y + 476), (x + w / 2 + 42, Y + 476), (x + w / 2 + 42, Y + 488),
+              (x + w - 18, Y + 488)]
+        d.line([(px * S, py * S) for px, py in sq], fill=A.hexc(INK), width=2 * S, joint="curve")
     return img
 
 
 def build_fg(skin):
     comps = [B.image_entry(B.save_bg(skin, "fg_bg.png", fg_bg()), 0, 0, W, H)]
+    INK, Y = FG_INK, MOD_Y
     for g in range(4):
         x, w = mod_x(4, g)
-        n, hue = g + 1, A.FG_HUES[g]
-        sw, sh = int(w - 52), G1_DISP[1] - 10
-        comps.append(fg_shape_view(skin, "fg1_shape_%d.png" % n, "fg%d_shape" % n, hue, x + 26, G1_DISP[0] + 5, sw, sh))
-        comps.append(B.view(skin, "fg1_phase_%d.png" % n,
-                            A.strip(lambda k, hue=hue: A.fg_phase_frame(sw, sh, None if k == 0 else (k - 1) / (B.PH_N - 2), hue),
-                                    B.PH_N, sw, sh), B.PH_N, x + 26, G1_DISP[0] + 5, "fg%d_phase" % n))
-        comps.append(toggle_chip(skin, "loop1_%d" % n, "LOOP", x + 18, G1_CHIP_Y, 70, 28, hue, "s%d_loop" % n, 11))
-        comps.append(toggle_chip(skin, "retrig_%d" % n, "RETRIG", x + 94, G1_CHIP_Y, 84, 28, hue, "s%d_retrig" % n, 11))
-        eor = A.strip(lambda k, hue=hue: A.led_frame(16, k in (1, 3), hue), 4, 16, 16)
-        eoc = A.strip(lambda k, hue=hue: A.led_frame(16, k in (2, 3), hue), 4, 16, 16)
-        comps.append(B.view(skin, "led_eor_%d.png" % n, eor, 4, x + 186, G1_CHIP_Y + 6, "fg%d_leds" % n))
-        comps.append(B.view(skin, "led_eoc_%d.png" % n, eoc, 4, x + 236, G1_CHIP_Y + 6, "fg%d_leds" % n))
-        comps += B.picker_opener(skin, g, x + 18, G1_BOX_Y, int(w - 36))
-        for k, (key, bip) in enumerate([("s%d_attack" % n, False), ("s%d_decay" % n, False), ("s%d_slope" % n, True),
-                                        (fg_depth_key(g), True)]):
-            comps += row_knob(skin, x, w, G1_ROW0 + k * G1_ROWD, key, hue, bip)
-        # CLOCK: nine buttons while LOOP is on (only a looping generator follows the clock)
+        n, col = g + 1, A.FG_HUES[g]
+        sw, sh = int(w - 48), 50
+        comps.append(fg_shape_view(skin, "fg2_shape_%d.png" % n, "fg%d_shape" % n, col, x + 24, Y + 47, sw, sh))
+        comps.append(B.view(skin, "fg2_phase_%d.png" % n,
+                            A.strip(lambda k, col=col: A.fg_phase_frame(sw, sh, None if k == 0 else (k - 1) / (B.PH_N - 2), col),
+                                    B.PH_N, sw, sh), B.PH_N, x + 24, Y + 47, "fg%d_phase" % n))
+        comps.append(B.toggle(skin, "fg2_cyc_on.png", HW.cycle_btn(True), "fg2_cyc_off.png", HW.cycle_btn(False),
+                              x + 18, Y + 112, "s%d_loop" % n))
+        comps.append(B.toggle(skin, "fg2_rtg_on.png", HW.cycle_btn(True, "#FF8A00"), "fg2_rtg_off.png",
+                              HW.cycle_btn(False, "#FF8A00"), x + 18, Y + 318, "s%d_retrig" % n))
+        rx, ry = x + w - 58, Y + 146
+        fx, fy = x + w - 58, Y + 278
+        sx, sy = x + w - 58, Y + 356
+        dx_, dy_ = x + 124, Y + 356
+        for kx, ky, key, r_, bip in ((rx, ry, "s%d_attack" % n, 21, False), (fx, fy, "s%d_decay" % n, 21, False),
+                                     (sx, sy, "s%d_slope" % n, 18, True)):
+            file, im = strip(skin, r_, col, bip, False, "cream_dk")
+            comps.append(B.knob(skin, file, im, B.KF, kx, ky, key))
+        comps.append(B.value_label(skin, rx - 92, ry - 9, 60, 18, "s%d_attack" % n, 13, INK, "left verticallyCentred"))
+        comps.append(B.value_label(skin, fx - 92, fy + 6, 60, 18, "s%d_decay" % n, 13, INK, "left verticallyCentred"))
+        file, im = strip(skin, 18, col, True, False, "dot")
+        comps.append(B.knob(skin, file, im, B.KF, dx_, dy_, fg_depth_key(g)))
+        comps.append(B.value_label(skin, dx_ - 40, dy_ + 25, 80, 16, fg_depth_key(g), 12, INK))
+        comps += B.picker_opener(skin, g, x + 44, Y + 412, int(w - 62), h=32, size=15)
+        eor = A.strip(lambda k, col=col: A.led_frame(16, k in (1, 3), col), 4, 16, 16)
+        eoc = A.strip(lambda k, col=col: A.led_frame(16, k in (2, 3), col), 4, 16, 16)
+        comps.append(B.view(skin, "led_eor_%d.png" % n, eor, 4, x + 44, Y + 454, "fg%d_leds" % n))
+        comps.append(B.view(skin, "led_eoc_%d.png" % n, eoc, 4, x + w / 2 + 16, Y + 454, "fg%d_leds" % n))
+        # CLOCK: nine small buttons while CYCLE is on (only a looping generator follows the clock)
         looping = ["IndexedEnabling/1/2/%s" % B.P("s%d_loop" % n)]
         cw = w - 36
-        for row, ids in enumerate([range(0, 4), range(4, 9)]):
-            ids = list(ids)
-            bw = (cw - 6 * (len(ids) - 1)) / len(ids)
-            for j, k in enumerate(ids):
-                on = A.chip(int(bw), 22, CLOCK_LABELS[k], True, hue, size=10, radius=6)
-                off = A.chip(int(bw), 22, CLOCK_LABELS[k], False, hue, size=10, radius=6)
-                c = B.button(skin, "fgclk_%d_%d_on.png" % (n, k), on, "fgclk_%d_%d_off.png" % (n, k), off, k, 9,
-                             x + 18 + j * (bw + 6), G1_CLK_Y + row * 26, "s%d_rate" % n)
-                c["bounds"]["additionalInvalidatingHandles"] += looping
-                comps.append(c)
-        note = A.canvas(int(cw), 48)
-        nd = ImageDraw.Draw(note)
-        A.rrect(nd, (0.5, 0.5, cw - 0.5, 47.5), 8, outline=A.hexc(CARD_LINE))
-        text(nd, (cw / 2, 24), "LOOP TO SYNC", 9, FAINT, "mm", 1.2)
-        comps.append(B.image_entry(skin.image("fgclk_note_%d.png" % int(cw), A.finish(note)), x + 18, G1_CLK_Y, int(cw), 48,
+        bw = (cw - 8) / 9
+        for k in range(9):
+            iw = int(round(bw)) + 1
+            c = B.button(skin, "fgclk2_%d_%d_%s_on.png" % (iw, k, col.strip("#")), HW.fg_clk_btn(iw, 20, CLOCK_LABELS[k], True, col),
+                         "fgclk2_%d_%d_off.png" % (iw, k), HW.fg_clk_btn(iw, 20, CLOCK_LABELS[k], False, col),
+                         k, 9, x + 18 + k * (bw + 1), Y + 500, "s%d_rate" % n)
+            c["bounds"]["additionalInvalidatingHandles"] += looping
+            comps.append(c)
+        note = A.canvas(int(cw), 20)
+        text(ImageDraw.Draw(note), (cw / 2, 10), "CYCLE TO CLOCK", 10, INK, "mm", 2.5, "Light")
+        comps.append(B.image_entry(skin.image("fgclk2_note_%d.png" % int(cw), A.finish(note)), x + 18, Y + 500, int(cw), 20,
                                    inval=["IndexedEnabling/0/2/%s" % B.P("s%d_loop" % n)]))
     for c in comps[1:]:
         c["bounds"]["additionalInvalidatingHandles"].append(B.PICK_CLOSED)
     comps += B.route_pickers(skin)
-    q = [(mod_x(4, g)[0] + 4, G1_ROW0 - 30, mod_x(4, g)[1] - 8, 4 * G1_ROWD - 8) for g in range(4)]
+    q = [(mod_x(4, g)[0] + 6, Y + 104, mod_x(4, g)[1] - 12, 300) for g in range(4)]
     tab(skin, "FG", 4, comps, q)
 
 

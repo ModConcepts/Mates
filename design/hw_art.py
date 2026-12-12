@@ -400,3 +400,60 @@ def darken_on_chip(img):
             t = max(0.0, min(1.0, (220.0 - L) / 190.0))
             data[xx, yy] = tuple(int(slate[i] + (white[i] - slate[i]) * t) for i in range(3)) + (a_,)
     return px
+
+
+# ---------------------------------------------------------------- 1.2: Friends 1.4.0's FG module
+def arrow_band(img, p0, p1, width, head_w, head_l, col, label=None, label_col="#F4F5F6", size=15):
+    """A thick graphic arrow from p0 to p1 (head at p1), with a label written along it."""
+    x0, y0 = p0
+    x1, y1 = p1
+    L = math.hypot(x1 - x0, y1 - y0)
+    ux, uy = (x1 - x0) / L, (y1 - y0) / L
+    nx, ny = -uy, ux
+    bx, by = x1 - ux * head_l, y1 - uy * head_l
+    hw, hh = width / 2, head_w / 2
+    pts = [(x0 + nx * hw, y0 + ny * hw), (bx + nx * hw, by + ny * hw), (bx + nx * hh, by + ny * hh), (x1, y1),
+           (bx - nx * hh, by - ny * hh), (bx - nx * hw, by - ny * hw), (x0 - nx * hw, y0 - ny * hw)]
+    sh = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    ImageDraw.Draw(sh).polygon([((px + 1.5) * S, (py + 3) * S) for px, py in pts], fill=(0, 0, 0, 110))
+    img.alpha_composite(sh.filter(ImageFilter.GaussianBlur(2.5 * S)))
+    ImageDraw.Draw(img).polygon([(px * S, py * S) for px, py in pts], fill=hexc(col))
+    if label:
+        ang = math.degrees(math.atan2(y1 - y0, x1 - x0))
+        if ang > 90 or ang < -90:
+            ang += 180
+        f = A.F("Light", size)
+        tw = int(ImageDraw.Draw(img).textlength(label, font=f) + len(label) * 4 * S) + 8 * S
+        t = Image.new("RGBA", (tw, int(width * S)), (0, 0, 0, 0))
+        A.text(ImageDraw.Draw(t), (tw / 2 / S, width / 2), label, f, hexc(label_col), "mm", spacing=3.0)
+        t = t.rotate(-ang, resample=Image.BICUBIC, expand=True)
+        cx, cy = (x0 + bx) / 2, (y0 + by) / 2
+        img.alpha_composite(t, (int(cx * S - t.width / 2), int(cy * S - t.height / 2)))
+
+
+def cycle_btn(on, led="#FF3B30"):
+    """A push button with its LED above (CYCLE, RETRIG)."""
+    w, h = 44, 58
+    img = A.canvas(w, h)
+    lx, ly = w / 2, 9
+    if on:
+        g = Image.new("RGBA", img.size, (0, 0, 0, 0))
+        ImageDraw.Draw(g).ellipse([(lx - 9) * S, (ly - 9) * S, (lx + 9) * S, (ly + 9) * S], fill=hexc(led, 110))
+        img.alpha_composite(g.filter(ImageFilter.GaussianBlur(2 * S)))
+    d = ImageDraw.Draw(img)
+    d.ellipse([(lx - 5.5) * S, (ly - 5.5) * S, (lx + 5.5) * S, (ly + 5.5) * S], fill=hexc(led if on else "#5A1C1A"),
+              outline=hexc("#2A2D31"), width=S)
+    knob_shadow(img, w / 2, 38, 15, 2, 2, 170)
+    radial_disc(img, w / 2, 38, 16, "#3A3D42" if not on else "#2A2D31", "#0B0C0D", (-0.2, -0.3))
+    d = ImageDraw.Draw(img)
+    d.ellipse([(w / 2 - 16) * S, 22 * S, (w / 2 + 16) * S, 54 * S], outline=hexc("#000000"), width=S)
+    return A.finish(img)
+
+
+def fg_clk_btn(w, h, lab, on, col):
+    img = A.canvas(w, h)
+    d = ImageDraw.Draw(img)
+    rr(d, (0, 0, w, h), 5, fill=hexc("#26292E" if on else "#0E1012"), outline=hexc(col if on else "#3A3D42"),
+       width=1.6 if on else 1)
+    A.text(d, (w / 2, h / 2), lab, A.F("Bold", 10), hexc(col if on else "#9A9EA5"), "mm", spacing=0.8)
+    return A.finish(img)
