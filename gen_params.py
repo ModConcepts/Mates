@@ -487,20 +487,292 @@ def preset_values(overrides, for_json=False):
     return base
 
 
-# Factory programs. The slots are the build's, so these set the model by slot number:
-# with the built-in build, 1 Virtual Analog, 9 Chords, 13 Modal Resonator, 17 Vowel FOF,
-# 8 Acid, 12 Helix.
+# Factory programs (1.2). Every one is written for the build built into Mates ("Stock",
+# 24 slots) and Mates' own Rings bank (Model 32-37), so it sounds the same on every MPC.
+# Stock slots: 0 VA, 1 Waveshaping, 2 2-op FM, 3 Granular Formant, 4 Harmonic, 5 Wavetable,
+# 6 Chords, 7 Speech, 8 Swarm, 9 Filtered Noise, 10 Particle Noise, 11 Inharmonic String,
+# 12 Modal Resonator, 13 Bass Drum, 14 Snare, 15 Hi-Hat, 16 VA VCF, 17 Phase Distortion,
+# 18-20 DX7 banks, 21 Wave Terrain, 22 String Machine, 23 Chiptune.
+# Rings bank: 32 Modal, 33 Sympathetic, 34 String, 35 FM Voice, 36 Quantized, 37 String+Verb.
+import math as _m
+
+VA, SHAPE, FM2, FORMANT, HARM, WTBL, CHORD, SPEECH, SWARM, FNOISE, PNOISE, KSTRING, MODAL, \
+    BD, SD, HH, VCF, PD, DXA, DXB, DXC, TERRAIN, STRINGS, CHIP = range(24)
+R_MODAL, R_SYMP, R_STRING, R_FM, R_QUANT, R_VERB = range(32, 38)
+
+
+def T(ms):
+    """An FG / VCA time knob for a time in ms (4 ms - 8 s, exponential)."""
+    return round(_m.log(max(4.0, ms) / 4.0) / _m.log(2000.0), 3)
+
+
+def F(hz):
+    """FLTR Freq for a cutoff in Hz (20 Hz - 20 kHz)."""
+    return round(min(1.0, max(0.0, _m.log2(hz / 20.0) / 9.9658)), 3)
+
+
+def HZ(hz):
+    """SIGNS Rate for a rate in Hz (0.01 - 20 Hz)."""
+    return round(min(1.0, max(0.0, _m.log(hz / 0.01) / _m.log(2000.0))), 3)
+
+
+CLK = {"free": 0.0, "/8": 0.125, "/4": 0.25, "/3": 0.375, "x1": 0.5, "x2": 0.625, "x3": 0.75, "x4": 0.875, "x8": 1.0}
+LEN = {2: 0.08, 3: 0.22, 4: 0.37, 5: 0.47, 6: 0.57, 7: 0.67, 8: 0.74, 10: 0.81, 12: 0.88, 14: 0.95, 16: 1.0}
+LOCK = 0.5                                     # Deja Vu at noon: the loop repeats exactly
+
+
+def fg(n, dest, depth, rise, fall, slope=0.0, loop=False, clock="free", retrig=False):
+    """FG n sends to its own route (FG1 > Route 1 ...) with `depth`."""
+    key = ["structure", "brightness", "damping", "position"][n - 1]
+    d = {"route%d_dest" % n: dest, "fg%d_%s" % (n, key): depth, "s%d_attack" % n: T(rise),
+         "s%d_decay" % n: T(fall), "s%d_slope" % n: slope, "s%d_loop" % n: "Loop" if loop else "Off",
+         "s%d_rate" % n: CLK[clock], "s%d_retrig" % n: "On" if retrig else "Off"}
+    return d
+
+
+def lanes(rate_hz=None, depth=0.5, sync="Free", beats=None, **dests):
+    """SIGNS: lanes as lane3=("FLTR Cutoff", 0.4)."""
+    d = {"signs_depth": depth, "signs_sync": sync}
+    if rate_hz:
+        d["signs_rate"] = HZ(rate_hz)
+    if beats:                                  # MPC-synced: one cycle every `beats` beats at 120 BPM
+        d["signs_sync"] = "MPC"
+        d["signs_rate"] = HZ(2.0 / beats)
+    for k, (dest, amt) in dests.items():
+        d["%s_dest" % k] = dest
+        d["%s_amt" % k] = amt
+    return d
+
+
+def turing(mode="Note", tmode="Coin", trange="x1", rate=0.5, tbias=0.5, jitter=0.0, gate=0.5, scale="Minor",
+           spread=0.5, xbias=0.5, steps=0.65, octs=2, dejavu=0.0, length=8, **x):
+    d = {"mrb_on": mode, "mrb_clock": "MPC", "mrb_tmode": tmode, "mrb_trange": trange, "mrb_rate": rate,
+         "mrb_tbias": tbias, "mrb_jitter": jitter, "mrb_gate": gate, "mrb_scale": scale, "mrb_spread": spread,
+         "mrb_xbias": xbias, "mrb_steps": steps, "mrb_range": "%d Oct" % octs, "mrb_dejavu": dejavu,
+         "mrb_length": LEN[length]}
+    # X slots: xa=("X2 Smooth", "FLTR Cutoff", 0.4)
+    keys = {"xa": ("s5_type", "s5_shape", "s5_slope"), "xb": ("s5_attack", "s5_rate", "s5_loop"),
+            "xc": ("s5_decay", "s5_sync", "s5_depth"), "xd": ("s5_release", "s5_sustain", "position_logic")}
+    for k, (src, dest, amt) in x.items():
+        ks, kd, ka = keys[k]
+        d.update({ks: src, kd: dest, ka: amt})
+    return d
+
+
+def filt(freq, res=0.0, mode="LP4", drive=0.0, key=0.0, env=0.0, rise=0, fall=300, slope=0.0, dest="Freq",
+         loop=False, mix=1.0):
+    return {"rpl_on": "HQ", "rpl_mode": mode, "rpl_freq": freq, "rpl_res": res, "rpl_drive": drive, "rpl_key": key,
+            "rpl_mix": mix, "rpa_depth": env, "rpa_attack": T(rise), "rpa_decay": T(fall), "rpa_slope": slope,
+            "rpa_dest": dest, "rpa_loop": "Loop" if loop else "Off"}
+
+
+def vca(rise=0, fall=100, shape="Hold", slope=0.0, depth=1.0):
+    return {"rpb_attack": T(rise), "rpb_decay": T(fall), "rpb_slope": slope, "rpb_depth": depth, "rpl_view": shape}
+
+
+def grain(mix, time=0.3, size=1.0, shape=0.6, pitch=0.5, density=0.7, feedback=0.0, quality="Clean Tape",
+          trnd=0.5, srnd=0.5, shrnd=0.5, prnd=0.5, seed="Note"):
+    return {"grn_on": "On", "grn_mix": mix, "grn_time": time, "grn_size": size, "grn_shape": shape,
+            "grn_pitch": pitch, "grn_density": density, "grn_feedback": feedback, "grn_quality": quality,
+            "grn_time_rnd": trnd, "grn_size_rnd": srnd, "grn_shape_rnd": shrnd, "grn_pitch_rnd": prnd,
+            "grn_seed": seed}
+
+
+def echo(mix, time=0.45, feedback=0.45, quality="Clean Tape"):
+    """GRAIN with SIZE fully up: a tape delay (TIME the delay, FEEDBACK the repeats)."""
+    return grain(mix, time=time, size=1.0, feedback=feedback, quality=quality)
+
+
+def P(name, *parts, **kw):
+    d = {}
+    for p_ in parts:
+        d.update(p_)
+    d.update(kw)
+    return (name, d)
+
+
 PRESETS = [
-    ("Init", {}),
-    ("Acid Line", {"model": 7, "trig": "Vel Trig", "harmonics": 0.7, "timbre": 0.45,
-                   "morph": 0.25, "env_morph": 0.6, "decay": 0.35, "coarse": -12}),
-    ("Chord Pad", {"poly": "2", "model": 8, "harmonics": 0.45, "morph": 0.62, "decay": 0.75,
-                   "spring": 0.4, "grn_mix": 0.2}),
-    ("Modal Bell", {"poly": "4", "model": 12, "trig": "Trigger", "harmonics": 0.62, "timbre": 0.55,
-                    "morph": 0.6, "spring": 0.35}),
-    ("Vowel Choir", {"poly": "4", "model": 16, "timbre": 0.3, "morph": 0.55, "spring": 0.45,
-                     "s2_loop": "Loop", "s2_attack": 0.6, "s2_decay": 0.6, "fg2_structure": 0.25}),
-    ("Helix Rise", {"model": 11, "timbre": 0.62, "morph": 0.15, "twist": 0.7, "spring": 0.5}),
+    P("Init"),
+    # ------------------------------------------------------------------ BASS
+    P("Bass: Phat 303", filt(F(260), 0.72, "LP4", 0.45, 1.0, 0.78, 0, 190, -0.4), vca(0, 60),
+      model=VA, coarse=-12, harmonics=0.5, timbre=0.0, morph=1.0, trig="Vel Gate", decay=0.55, colour=0.0,
+      aux_mode="Sub Osc", sub_osc="Sqr -1", aux_mix=0.3, level=0.7, spring=0.05),
+    P("Bass: 808 Boom", vca(0, 900, "Hold"), filt(F(9000), 0.0, "LP2", 0.35),
+      model=BD, coarse=-12, harmonics=0.35, timbre=0.25, morph=0.88, trig="Vel Trig", level=0.8),
+    P("Bass: FM Growl", filt(F(900), 0.3, "LP4", 0.6, 1.0, 0.35, 0, 250), vca(0, 80),
+      fg(1, "MOSC Timbre", 0.55, 120, 120, 0.0, True, "x2"),
+      model=FM2, coarse=-12, harmonics=0.27, timbre=0.4, morph=0.55, trig="Gate", colour=0.0, decay=0.6,
+      aux_mode="Sub Osc", sub_osc="Sine -1", aux_mix=0.4, level=0.7),
+    P("Bass: Rubber Fold", filt(F(1400), 0.2, "LP2", 0.2, 1.0), vca(0, 120),
+      model=SHAPE, coarse=-12, harmonics=0.3, timbre=0.3, morph=0.5, env_timbre=0.55, trig="Vel Trig",
+      decay=0.45, colour=0.6, aux_mode="Sub Osc", sub_osc="Sine", aux_mix=0.25, level=0.9),
+    # ------------------------------------------------------------------ BASS SEQ
+    P("Bass Seq: Acid Turing", filt(F(300), 0.75, "LP4", 0.5, 1.0, 0.75, 0, 170, -0.4), vca(0, 50),
+      turing(tmode="Coin", tbias=0.6, gate=0.35, scale="Minor", spread=0.35, xbias=0.4, steps=0.7, octs=2,
+             dejavu=0.4, length=8, xa=("X2", "FLTR Cutoff", 0.35)),
+      echo(0.15, 0.42, 0.35), model=VA, coarse=-12, harmonics=0.5, timbre=0.0, morph=1.0, trig="Vel Gate",
+      colour=0.0, aux_mode="Sub Osc", sub_osc="Sqr -1", aux_mix=0.2, level=0.7),
+    P("Bass Seq: Dub Stepper", filt(F(500), 0.4, "LP4", 0.3, 1.0, 0.4, 0, 260), vca(0, 120),
+      turing(tmode="Coin", tbias=0.42, gate=0.5, scale="Minor", spread=0.3, steps=0.75, octs=1, dejavu=LOCK,
+             length=8),
+      lanes(depth=0.5, beats=16, lane1=("FLTR Cutoff", 0.45), lane2=("FLTR Resonance", 0.25)),
+      echo(0.32, 0.55, 0.55, "Dirty Tape"), model=VA, coarse=-12, harmonics=0.5, timbre=0.6, morph=0.0,
+      trig="Gate", colour=0.0, aux_mode="Sub Osc", sub_osc="Sine -1", aux_mix=0.35, spring=0.2, level=0.8),
+    P("Bass Seq: FM Ratchet", filt(F(1200), 0.25, "LP4", 0.55, 1.0, 0.5, 0, 140), vca(0, 70),
+      turing(tmode="Clusters", trange="x1", tbias=0.55, gate=0.3, scale="Minor", spread=0.4, steps=0.7, octs=1,
+             dejavu=0.42, length=16, xa=("X2", "MOSC Timbre", 0.5), xb=("X3 Smooth", "MOSC Morph", 0.3)),
+      model=FM2, coarse=-12, harmonics=0.27, timbre=0.35, morph=0.45, trig="Vel Gate", colour=0.0,
+      aux_mode="Sub Osc", sub_osc="Sine -1", aux_mix=0.35, level=0.7),
+    P("Bass Seq: Pelog Pulse", filt(F(700), 0.35, "LP2", 0.25, 1.0, 0.45, 0, 220), vca(0, 90),
+      turing(tmode="Coin", tbias=0.55, gate=0.45, scale="Pelog", spread=0.5, steps=0.68, octs=1, dejavu=0.45, length=6,
+             xa=("X1 Smooth", "MOSC Morph", 0.4)),
+      model=SHAPE, coarse=-12, harmonics=0.25, timbre=0.35, morph=0.5, env_timbre=0.4, trig="Vel Trig",
+      decay=0.5, colour=0.5, aux_mode="Sub Osc", sub_osc="Sqr -1", aux_mix=0.2, spring=0.1, level=0.72),
+    # ------------------------------------------------------------------ LEAD
+    P("Lead: Sync Scream", filt(F(3500), 0.35, "LP2", 0.5), vca(0, 150),
+      fg(1, "MOSC Timbre", 0.7, 0, 450, -0.3), echo(0.2, 0.38, 0.4), spring=0.18,
+      model=PD, harmonics=0.4, timbre=0.35, morph=0.7, trig="Gate", colour=0.2, level=0.6),
+    P("Lead: Vowel Talk", vca(10, 200), lanes(rate_hz=0.6, depth=0.6, lane1=("MOSC Morph", 0.8),
+                                              lane2=("MOSC Timbre", 0.3)),
+      echo(0.18, 0.4, 0.35), spring=0.2, model=FORMANT, harmonics=0.45, timbre=0.5, morph=0.5, trig="Gate",
+      colour=0.3, level=0.72),
+    P("Lead: Table Wobble", filt(F(5000), 0.3, "LP4", 0.3), vca(0, 160),
+      fg(2, "MOSC Timbre", 0.5, 150, 150, 0.0, True, "x3"), fg(3, "MOSC Morph", 0.35, 1800, 1800, 0.0, True),
+      spring=0.15, model=WTBL, harmonics=0.35, timbre=0.4, morph=0.5, trig="Gate", colour=0.2, level=0.7),
+    P("Lead: Chip Hero", vca(0, 120), echo(0.28, 0.32, 0.45, "Lo-Fi"), spring=0.12,
+      model=CHIP, harmonics=0.0, timbre=0.5, morph=0.35, trig="Gate", colour=0.0, level=0.62),
+    # ------------------------------------------------------------------ LEAD SEQ
+    P("Lead Seq: Marbles Melody", filt(F(2500), 0.3, "LP2", 0.2, 1.0, 0.4, 0, 300), vca(0, 160),
+      turing(tmode="Coin", tbias=0.55, gate=0.55, scale="Major", spread=0.55, xbias=0.55, steps=0.65, octs=2,
+             dejavu=0.42, length=8, xb=("X2 Smooth", "FLTR Cutoff", 0.35)),
+      echo(0.25, 0.45, 0.45), spring=0.3, model=VA, harmonics=0.55, timbre=0.4, morph=0.8, trig="Vel Gate",
+      colour=0.3, level=0.32),
+    P("Lead Seq: Shri Raga", vca(5, 220), turing(tmode="Markov", jitter=0.3, gate=0.6, scale="Shri", spread=0.6,
+                                                xbias=0.5, steps=0.62, octs=3, dejavu=0.35, length=12,
+                                                xa=("X2 Smooth", "MOSC Timbre", 0.35)),
+      echo(0.22, 0.5, 0.4), spring=0.35, model=FORMANT, harmonics=0.4, timbre=0.55, morph=0.45, trig="Gate",
+      colour=0.4, level=0.85),
+    P("Lead Seq: Bhairav Bells", turing(tmode="3 States", tbias=0.5, gate=0.4, scale="Bhairav", spread=0.6,
+                                        steps=0.66, octs=2, dejavu=0.46, length=12),
+      spring=0.45, poly="2", model=R_MODAL, harmonics=0.35, timbre=0.55, morph=0.6, trig="Vel Trig", level=0.75),
+    P("Lead Seq: Penta Drift", vca(0, 250), turing(tmode="Divide", tbias=0.4, jitter=0.45, gate=0.5, scale="Penta",
+                                                  spread=0.5, steps=0.7, octs=2, dejavu=0.38, length=16,
+                                                  xa=("X3 Smooth", "MOSC Timbre", 0.4),
+                                                  xb=("X2 Smooth", "MOSC Morph", 0.3)),
+      grain(0.3, time=0.45, size=0.7, density=0.65), spring=0.3, model=TERRAIN, harmonics=0.3, timbre=0.5,
+      morph=0.5, trig="Gate", colour=0.3, level=0.55),
+    # ------------------------------------------------------------------ KEYS
+    P("Keys: FM Tines", vca(0, 450), lanes(rate_hz=4.5, depth=0.25, lane1=("SET Fine", 0.15)), spring=0.22,
+      poly="4", model=DXA, harmonics=0.33, timbre=0.5, morph=0.5, trig="Vel Gate", colour=0.0, decay=0.7,
+      level=0.62),
+    P("Keys: Modal Mallet", spring=0.3, poly="4", model=MODAL, harmonics=0.28, timbre=0.45, morph=0.5,
+      trig="Vel Trig", level=0.5),
+    P("Keys: Rings Sympathy", spring=0.35, poly="4", model=R_SYMP, harmonics=0.4, timbre=0.5, morph=0.6,
+      trig="Vel Trig", level=0.68),
+    P("Keys: Drawbar Organ", vca(5, 120), lanes(rate_hz=5.5, depth=0.2, lane1=("SET Fine", 0.12),
+                                                 lane2=("MOSC Timbre", 0.08)),
+      spring=0.2, poly="4", model=HARM, harmonics=0.55, timbre=0.35, morph=0.25, trig="Gate", colour=0.0,
+      level=0.5),
+    # ------------------------------------------------------------------ PAD
+    P("Pad: Solina Dream", filt(F(4500), 0.1, "LP2"), vca(900, 1600),
+      lanes(rate_hz=0.12, depth=0.5, lane1=("MOSC Timbre", 0.35), lane2=("FLTR Cutoff", 0.2)),
+      grain(0.3, time=0.4, size=0.8, density=0.68), spring=0.5,
+      poly="4", model=STRINGS, harmonics=0.0, timbre=0.6, morph=0.7, trig="Gate", colour=0.0, level=0.62),
+    P("Pad: Saw Swell", filt(F(700), 0.25, "LP4", 0.1, 1.0), vca(1400, 2200),
+      fg(1, "FLTR Cutoff", 0.55, 3500, 3500, 0.0, True),
+      lanes(rate_hz=0.2, depth=0.4, lane1=("MOSC Harmonics", 0.25)), spring=0.45,
+      poly="4", model=VA, harmonics=0.62, timbre=0.5, morph=0.9, trig="Gate", colour=0.0, level=0.26),
+    P("Pad: Chord Cloud", vca(700, 2200), grain(0.35, time=0.35, size=0.6, shape=0.5, density=0.72, prnd=0.62,
+                                                trnd=0.7),
+      spring=0.55, model=CHORD, harmonics=0.55, timbre=0.5, morph=0.8, trig="Gate", colour=0.0, level=0.7),
+    P("Pad: Terrain Drift", vca(1200, 2500),
+      lanes(rate_hz=0.05, depth=0.6, lane1=("MOSC Timbre", 0.5), lane2=("MOSC Morph", 0.5),
+            lane3=("MOSC Harmonics", 0.3)),
+      spring=0.5, poly="4", model=TERRAIN, harmonics=0.4, timbre=0.5, morph=0.5, trig="Gate", colour=0.0,
+      level=0.26),
+    # ------------------------------------------------------------------ PAD SEQ
+    P("Pad Seq: Turing Chords", vca(400, 1500), turing(tmode="Divide", trange="/4", rate=0.5, gate=0.85,
+                                                       scale="Minor", spread=0.3, steps=0.7, octs=1, dejavu=LOCK,
+                                                       length=4),
+      grain(0.3, time=0.4, size=0.8, density=0.68), spring=0.5, model=CHORD, harmonics=0.4, timbre=0.5,
+      morph=0.65, trig="Gate", colour=0.0, level=0.6),
+    P("Pad Seq: Strings Ladder", vca(600, 1800), turing(tmode="3 States", trange="/4", gate=0.8, scale="Major",
+                                                         spread=0.45, steps=0.7, octs=2, dejavu=0.45, length=8),
+      grain(0.35, time=0.4, size=0.8, density=0.68), spring=0.5, poly="4", model=STRINGS, harmonics=0.0,
+      timbre=0.6, morph=0.7, trig="Gate", colour=0.0, level=0.85),
+    P("Pad Seq: Minor Stack", filt(F(1800), 0.2, "LP2"), vca(500, 1600),
+      turing(tmode="Coin", trange="/4", gate=0.9, scale="Minor", spread=0.3, steps=0.72, octs=2, dejavu=0.45,
+             length=4),
+      lanes(rate_hz=0.1, depth=0.5, lane1=("FLTR Cutoff", 0.3)), spring=0.45, poly="4", model=VA,
+      harmonics=0.6, timbre=0.5, morph=0.85, trig="Gate", colour=0.0, level=0.26),
+    P("Pad Seq: Glass Verb", turing(tmode="Divide", trange="/4", gate=0.7, scale="Penta", spread=0.5, steps=0.7,
+                                    octs=2, dejavu=LOCK, length=6),
+      grain(0.35, time=0.5, size=0.9, density=0.66), spring=0.55, poly="2", model=R_VERB, harmonics=0.5,
+      timbre=0.6, morph=0.7, trig="Vel Trig", level=0.72),
+    # ------------------------------------------------------------------ ARP
+    P("Arp: 8-Bit Loop", vca(0, 90), turing(tmode="Divide", rate=0.69, gate=0.45, scale="Minor", spread=0.6,
+                                            steps=0.7, octs=2, dejavu=LOCK, length=8),
+      echo(0.25, 0.3, 0.4, "Lo-Fi"), spring=0.15,
+      model=CHIP, harmonics=0.0, timbre=0.5, morph=0.4, trig="Gate", colour=0.0, level=0.6),
+    P("Arp: Bell Loop", turing(tmode="Coin", rate=0.69, tbias=0.7, gate=0.4, scale="Major",
+                               spread=0.55, steps=0.66, octs=2, dejavu=LOCK, length=8),
+      echo(0.25, 0.38, 0.4), spring=0.4, poly="2", model=R_MODAL, harmonics=0.3, timbre=0.6, morph=0.5,
+      trig="Vel Trig", level=0.65),
+    P("Arp: FM Glass", vca(0, 140), fg(1, "MOSC Timbre", 0.5, 0, 220, -0.3, retrig=True),
+      turing(tmode="Divide", rate=0.69, tbias=0.5, gate=0.35, scale="Penta", spread=0.5, steps=0.7, octs=2,
+             dejavu=LOCK, length=12),
+      echo(0.25, 0.36, 0.42), spring=0.3, model=FM2, harmonics=0.55, timbre=0.45, morph=0.2, trig="Vel Gate",
+      colour=0.0, level=0.62),
+    P("Arp: Acid Arp", vca(0, 60), turing(tmode="Divide", rate=0.69, gate=0.4, scale="Minor", spread=0.45,
+                                          steps=0.7, octs=2, dejavu=LOCK, length=4,
+                                          xa=("X2", "MOSC Timbre", 0.45)),
+      fg(1, "MOSC Timbre", 0.35, 0, 160, -0.4, retrig=True), echo(0.2, 0.42, 0.4), spring=0.1,
+      model=VCF, coarse=-12, harmonics=0.75, timbre=0.35, morph=0.0, trig="Vel Gate", colour=0.0, level=0.62),
+    # ------------------------------------------------------------------ PERC
+    P("Perc: 808 Kick", model=BD, harmonics=0.3, timbre=0.3, morph=0.55, trig="Vel Trig", level=0.95),
+    P("Perc: Snare Crack", spring=0.15, model=SD, harmonics=0.6, timbre=0.5, morph=0.4, trig="Vel Trig",
+      level=0.95),
+    P("Perc: Metal Hat", model=HH, harmonics=0.6, timbre=0.6, morph=0.3, trig="Vel Trig", level=0.9),
+    P("Perc: Turing Kit", filt(F(6000), 0.2, "LP2", 0.3),
+      turing(tmode="Drums", tbias=0.5, gate=0.2, scale="Penta", spread=0.6, steps=0.7, octs=1, dejavu=0.46,
+             length=16, xa=("X2", "MOSC Timbre", 0.4), xb=("X3", "MOSC Morph", 0.3)),
+      spring=0.2, poly="4", model=MODAL, harmonics=0.4, timbre=0.55, morph=0.35, trig="Vel Trig", level=0.7),
+    # ------------------------------------------------------------------ SCAPE
+    P("Scape: Signs Drift", vca(1500, 3000), filt(F(3000), 0.3, "LP2"),
+      lanes(rate_hz=0.04, depth=0.6, lane1=("MOSC Timbre", 0.6), lane2=("MOSC Morph", 0.5),
+            lane3=("MOSC Harmonics", 0.4), lane4=("FLTR Cutoff", 0.35), lane5=("GRAIN Time", 0.4),
+            lane6=("GRAIN Pitch Rnd", 0.3), lane7=("MOSC Reverb", 0.2), lane8=("GRAIN Density", 0.25)),
+      grain(0.5, time=0.4, size=0.6, density=0.72), spring=0.6,
+      model=HARM, harmonics=0.45, timbre=0.5, morph=0.5, trig="Gate", colour=0.0, level=0.45),
+    P("Scape: Beads Cloud", vca(800, 3000),
+      grain(0.72, time=0.35, size=0.45, shape=0.5, density=0.82, feedback=0.45, trnd=0.85, prnd=0.7, srnd=0.7),
+      lanes(rate_hz=0.07, depth=0.5, lane1=("GRAIN Time", 0.5), lane2=("GRAIN Size", 0.3)), spring=0.6,
+      poly="2", model=FORMANT, harmonics=0.4, timbre=0.45, morph=0.55, trig="Gate", colour=0.0, level=0.5),
+    P("Scape: Noise Ocean", vca(2000, 4000), filt(F(900), 0.45, "BP2"),
+      fg(1, "MOSC Timbre", 0.5, 4000, 6000, 0.0, True), fg(2, "FLTR Cutoff", 0.6, 7000, 5000, 0.0, True),
+      grain(0.3, time=0.5, size=0.8, density=0.66), spring=0.7,
+      model=FNOISE, harmonics=0.5, timbre=0.4, morph=0.6, trig="Gate", colour=0.0, level=0.6),
+    P("Scape: Speech Ghosts", vca(600, 2500),
+      turing(mode="Mod", tmode="Coin", rate=0.5, spread=0.6, steps=0.2, octs=2, dejavu=0.3, length=8,
+             xa=("X1 Smooth", "MOSC Morph", 0.7), xb=("X2 Smooth", "MOSC Timbre", 0.4)),
+      grain(0.6, time=0.45, size=0.5, density=0.75, prnd=0.6, trnd=0.75), spring=0.6,
+      model=SPEECH, harmonics=0.35, timbre=0.5, morph=0.5, trig="Gate", colour=0.0, level=0.72),
+    # ------------------------------------------------------------------ FX
+    P("FX: Noise Riser", vca(0, 1500), fg(1, "MOSC Timbre", 0.8, 6000, 800, 0.4),
+      fg(2, "FLTR Cutoff", 0.75, 6000, 800, 0.0), filt(F(400), 0.45, "BP2"), echo(0.25, 0.4, 0.5), spring=0.6,
+      model=FNOISE, harmonics=0.5, timbre=0.2, morph=0.7, trig="Gate", colour=0.0, level=0.75),
+    P("FX: Laser Zap", {"fg1_frequency": 0.9, "s1_attack": T(0), "s1_decay": T(160), "s1_slope": -0.5},
+      echo(0.35, 0.3, 0.6), spring=0.2,
+      model=VA, harmonics=0.5, timbre=0.5, morph=0.6, trig="Vel Trig", decay=0.35, colour=0.0, level=0.85),
+    P("FX: Glitch Machine", turing(mode="Mod", tmode="Clusters", trange="x4", spread=0.7, steps=0.0, octs=2,
+                                   dejavu=0.3, length=8, xa=("X1", "GRAIN Time", 0.6), xb=("X2", "GRAIN Size", 0.5),
+                                   xc=("X3", "MOSC Timbre", 0.5)),
+      grain(0.6, time=0.3, size=0.3, density=0.32, feedback=0.55, quality="Lo-Fi"),
+      model=PNOISE, harmonics=0.5, timbre=0.75, morph=0.5, trig="Gate", colour=0.0, level=0.85),
+    P("FX: Robot Words", turing(tmode="Coin", tbias=0.5, gate=0.6, scale="Minor", spread=0.4, steps=0.7, octs=1,
+                               dejavu=0.42, length=8, xa=("X2", "MOSC Morph", 0.7)),
+      echo(0.25, 0.42, 0.4, "Dirty Tape"),
+      spring=0.25, model=SPEECH, harmonics=0.85, timbre=0.5, morph=0.5, trig="Gate", colour=0.0, level=0.7),
 ]
 
 
