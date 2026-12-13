@@ -63,7 +63,9 @@ void WavetableEngine::Init(BufferAllocator* allocator) {
 
   diff_out_.Init();
   
-  wave_map_ = allocator->Allocate<const int16_t*>(kNumWavesPerBank);
+  // Mates 1.2: one pointer per wave in every bank (LoadUserData fills, and ReadWave reads,
+  // kNumBanks * kNumWavesPerBank of them; room for one bank only overran into the next voice).
+  wave_map_ = allocator->Allocate<const int16_t*>(kNumBanks * kNumWavesPerBank);
 }
 
 void WavetableEngine::Reset() {

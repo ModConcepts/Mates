@@ -179,12 +179,16 @@ void Voice::Render(const Patch& patch, const Modulations& modulations,
   }
   const ChordTable* table = c.n_tables
       ? &c.table[std::min(std::max(settings.table, 0), c.n_tables - 1)] : NULL;
-  chords_.set_chord_table(table);
-  string_machine_.set_chord_table(table);
-  chiptune_.set_chord_table(table);
-  supersaw_.set_chord_table(table);
-  wave_para_.set_chord_table(table);
-  helix_.set_chord_table(table);
+  // Mates 1.2: only the playing engine takes the table. Every engine shares one RAM, and
+  // a chord bank writes its ratios into it when its table changes, so telling the others
+  // wrote over the playing engine (the wavetable engine's wave pointers: a crash). An
+  // engine that starts playing builds its chords afresh in Reset(), and here.
+  if (e == &chords_) chords_.set_chord_table(table);
+  else if (e == &string_machine_) string_machine_.set_chord_table(table);
+  else if (e == &chiptune_) chiptune_.set_chord_table(table);
+  else if (e == &supersaw_) supersaw_.set_chord_table(table);
+  else if (e == &wave_para_) wave_para_.set_chord_table(table);
+  else if (e == &helix_) helix_.set_chord_table(table);
 
   EngineParameters p;
   const bool rising_edge = trigger_state_ && !previous_trigger_state;
