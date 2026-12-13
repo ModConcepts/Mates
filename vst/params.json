@@ -2178,7 +2178,8 @@
       "name": "VCA Shape",
       "options": [
         "AD",
-        "Hold"
+        "Hold",
+        "Drone"
       ],
       "default": "Hold"
     },

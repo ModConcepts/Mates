@@ -657,8 +657,8 @@ def build_riple(skin):
         off = A.chip(int(bw), 32, lab, False, A.FGA_HUE, size=11, radius=8)
         comps.append(B.button(skin, "rpa_d%d_on.png" % i, on, "rpa_d%d_off.png" % i, off, v, n,
                               FA_X + 20 + i * (bw + 6), 522, "rpa_dest"))
-    # the VCA's shape: AD or Hold (rpl_view's values)
-    comps += chips(skin, "vcash", "rpl_view", ["AD", "HOLD WHILE HELD"], V_X + 20, 522, V_W - 40, 32, A.FGB_HUE, 11)
+    # the VCA's shape: AD, Hold or Drone (rpl_view's values)
+    comps += chips(skin, "vcash3", "rpl_view", ["AD", "HOLD", "DRONE"], V_X + 20, 522, V_W - 40, 32, A.FGB_HUE, 11)
     q = [(F_X + 6, F_KNOB_Y - 58, F_W - 12, 136), (FA_X + 6, FG_KY[0] - 54, FA_W - 12, 282),
          (V_X + 6, FG_KY[0] - 54, V_W - 12, 282)]
     tab(skin, "FLTR", 1, comps, q)

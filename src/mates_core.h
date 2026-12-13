@@ -1096,6 +1096,14 @@ inline void advance_rfg(Core *t, int g, float dt) {
     int loop = (int)lroundf(t->p[b + RF_LOOP]) > 0;
     /* FG B is the VCA: with Hold it stays at the top of its rise while a key (or TURING) holds */
     const bool hold = g == 1 && !loop && (int)lroundf(t->p[P_RPL_VIEW]) == 1 && (gate_count(t) > 0 || mrb_held(t));
+    /* 1.2: Drone: the VCA stays fully open, notes or none */
+    if (g == 1 && !loop && (int)lroundf(t->p[P_RPL_VIEW]) == 2) {
+        m->ad_y = 1.0;
+        m->level = 1.f;
+        m->stage = ST_ATTACK;
+        m->ad_stage = 0;
+        return;
+    }
     double rise_t = ad_panel(t->p[b + RF_ATTACK]);
     double fall_t = ad_panel(t->p[b + RF_DECAY]);
     double shape = ad_shape(t->p[b + RF_SLOPE]);
@@ -1283,6 +1291,10 @@ inline void render_osc(Core *t) {
     const int poly = poly_voices(t);
     const int trig = clampi((int)lroundf(t->p[P_TRIG]), 0, 3);
     const int gate_mode = trig == 1 || trig == 3;
+    /* 1.2: Drone (the VCA's third shape). With a Gate trig the gate stays open after the key
+     * goes up: voice 1 drones from the start (C3 until a note is played), and every voice keeps
+     * sounding its last note. With a Trig mode notes still ping, over the open VCA. */
+    const int drone = (int)lroundf(t->p[P_RPL_VIEW]) == 2 && (int)lroundf(t->p[P_RPB_LOOP]) == 0;
     const int vel_mode = trig >= 2;
     const int hold = (int)lroundf(t->p[P_HOLD]) != 0;
     const int atten = clampi((int)lroundf(t->p[P_ATTEN]), 0, 2);
@@ -1316,6 +1328,12 @@ inline void render_osc(Core *t) {
     int active[4];
     for (int vi = 0; vi < poly; vi++) {
         Voice *v = &t->voice[vi];
+        if (drone && gate_mode && vi == 0 && !v->held && !v->alive) {
+            if (v->note < 1.f) v->note = 48.f;
+            if (v->vel <= 0.f) v->vel = 0.8f;
+            v->alive = 1;
+            v->blocks = 0;
+        }
         active[vi] = voice_on(t, v);
         if (!active[vi]) continue;
         const float *src = hold ? v->hold : NULL;
@@ -1348,7 +1366,7 @@ inline void render_osc(Core *t) {
         m.trigger_patched = true;
         if (gate_mode) {
             m.level_patched = true;
-            m.level = v->held ? (vel_mode ? 0.15f + 0.85f * v->vel : 1.f) : 0.f;
+            m.level = v->held || drone ? (vel_mode ? 0.15f + 0.85f * v->vel : 1.f) : 0.f;
         }
         float trig_in = 0.f;
         if (v->blank) {
@@ -1360,7 +1378,7 @@ inline void render_osc(Core *t) {
         m.trigger = trig_in;
         vs.velocity_gain = vel_mode && !gate_mode ? 0.25f + 0.75f * v->vel : 1.f;
         v->osc.Render(patch, m, vs, v->out, v->aux, OSC_BLOCK);
-        if (!v->held) {
+        if (!v->held && !(drone && gate_mode)) {
             int quiet = 1;
             for (int i = 0; i < OSC_BLOCK; i++)
                 if (fabsf(v->out[i]) > 5e-4f || fabsf(v->aux[i]) > 5e-4f) quiet = 0;
