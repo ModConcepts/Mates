@@ -5,15 +5,51 @@
 Mates — a Eurorack-inspired instrument for the MPC and a love-letter to Mutable Instruments, built with Akai's MPC Plugin SDK (MPC OS 3.10.1 or later).
 
 - MOSC: a macro oscillator built on Émilie Gillet's open-source code, playing custom builds made with Rubato Audio's Plaits Palette. Design a build in your browser or on your phone, save its configuration into Mates' Palette folder, and switch between builds instantly. The stock firmware includes a bank of models from Rings, alongside firmware features added by Rubato (e.g. such as ability to allocate the Aux to stereo or sub oscillator).
-- FLTR: an analog multi-mode filter, modelled from its circuit and checked against a simulation of its schematic, with a function generator on the filter and a VCA after it.
+- FLTR: an analog multi-mode filter, modelled from its circuit and checked against a simulation of its schematic, with a function generator on the filter and a circuit-modelled VCA after it (AD, Hold or Drone).
 - GRAIN: a granular processor based on Beads.
 - ROUTING: a modulation matrix for the four function generators (FG's second page) and the Turing machine (TURING's second page); almost every parameter is a destination.
-- FG: four function generators inspired by Make Noise Maths.
+- FG: four function generators inspired by Make Noise Maths, each with its own destination.
 - TURING: Marbles' random sequencer adapted for the MPC, playing up to three voices or modulating anything: a generative dream.
+- SIGNS: eight phase-shifted sine LFOs, free or locked to the MPC's tempo, each sent anywhere.
+- 48 factory presets, deep and Detroit-leaning: basslines, chord progressions, dub chords, drones and grooves.
 
 Includes open-source DSP code by Émilie Gillet (Mutable Instruments), used under the MIT licence. Free and open source (MIT). Mates is an independent project, not affiliated with or endorsed by Mutable Instruments, Make Noise or Akai Professional. Rubato Audio have given Mates their OK: thank you for the support.
 
 The source is at [github.com/ModConcepts/Mates](https://github.com/ModConcepts/Mates). Mates is free and open source, and stays that way. If it earns a place in your beats, you can support ModConcepts with a tip on **[Ko-fi](https://ko-fi.com/E2O82BZ5D8)**: it keeps the updates coming.
+
+## What's new in 1.3.0
+
+- **SIGNS**, a new page after FG (from ModConcepts Friends): eight sine LFOs at one rate, each a step further round the cycle, free or locked to the MPC's tempo. Each lane goes to any Q-Link knob with its own amount; **RANDOM** deals new destinations to the first N lanes (LANES 1–8) and leaves the rest.
+- **FG, redesigned**: each generator now has its destination (TO) and DEPTH on its own module, with CYCLE (loop) and RETRIG push buttons, and a LOG–EXP slope knob. While cycling, nine buttons lock it to the MPC: Free, /8, /4, /3, x1, x2, x3, x4, x8 (x1 is one cycle per beat).
+- **VCA**: a circuit model of Yves Usson's discrete YuSynth VCA (clean at normal levels, a soft squash when driven), and a third shape, **Drone**: the VCA stays open and, with a Gate trig, the sound keeps going after you let go (voice 1 drones on C3 until you play).
+- **A new look**: MOSC, FLTR and GRAIN are white Eurorack panels; TURING is one silver module; FG is silver, after a classic function generator. Less text on every page.
+- **GRAIN** is laid out like the module: Time, Size, Shape and Pitch in a row, each with its random amount right under it.
+- **48 new factory presets** in twelve categories (see Presets, below).
+- **Model** skips the empty slots of a build with fewer than 32, and Live View is always on.
+- **Fixes**: the Wavetable engine crashed the MPC on its first note, and changing the chord table could corrupt the sound of the engine playing. Both are fixed.
+
+Projects saved with 1.1 open as they were. FG's old Clock knob setting moves to the nearest of the nine buttons.
+
+## Presets
+
+The presets are written for the build built into Mates and its Rings bank, so they sound the same on every MPC (with another build loaded, the Model slot may hold a different engine). Every one has TURING set up, so switching it to NOTE on a played preset gives a line in key. Echoes are GRAIN's delay locked to the MPC clock, so they need the transport running.
+
+| Category | Presets |
+| --- | --- |
+| Bass | Detroit Sub, Rubber Fold, FM Thump, Rings Pluck |
+| Bassline (TURING plays) | Acid Shadow, Deep Minimal, Reese Roll, Modal Thud, Electro Funk |
+| Chords | Detroit Stab, Dub Techno, Warm Organ, Deep Rhodes |
+| Progression (TURING plays) | Disastrous Peace, Tonnetz Drift, Dub Chords, Colour Chords, String Ensemble |
+| Keys | Deep Rhodes Bell, Sympathetic Piano, Wood Mallet |
+| Line (TURING plays) | Jupiter Lead, Modal Bells, Wavetable Steps, Inharmonic Pluck |
+| Arp (TURING plays) | Detroit Arp, Quantized Strings, Terrain Pulse |
+| Pad | Detroit Strings, Deep House Pad, Sidechain Saws, Formant Choir |
+| Drone (VCA Drone) | Walking Chords, Tonnetz Cathedral, Sympathetic Field, Harmonic Swell, Wavetable Tide, Resonant Wind |
+| Drums | Deep Kick, Clap Snare, Open Hat |
+| Groove (TURING plays) | Hats & Ghosts, Tom Rhythm, Rim Shuffle, Noise Shaker |
+| Texture | Space Echo Hit, Noise Riser, Particle Rain |
+
+Presets marked TURING plays start their sequence when the MPC's transport runs; the pad you play sets the root. Walking Chords and Resonant Wind use TURING's MOD mode to walk the drone through the scale (with Coarse at +6, which keeps those steps in key).
 
 ## What's new in 1.1.0
 
@@ -99,12 +135,12 @@ Each generator is an AD function. Attack and decay are the time a full rise or f
 
 Loop runs the fall straight back into the rise and swings the voltage around zero, so it behaves as an LFO. It does not change the slope. With the slope centred and attack equal to decay, that wave is a triangle. Both knobs at the centre is about 3 Hz. A shorter attack than decay leans the wave into a ramp.
 
-Sync is one knob. Hard left is free-running, and a note starts the rise. Turning right from there multiplies the clock, from x16 just off the stop down to x1 at the centre. Past the centre it divides, from /2 out to /16 at full right. With no clock it follows the last tempo, or 120. A looping generator keeps its rise and fall shape and locks the whole cycle to that ratio. A one-shot fires on each clock edge and ignores edges that arrive during the rise.
+Clock is nine buttons, shown while the generator cycles: Free, then /8, /4, /3, x1, x2, x3, x4 and x8 of the MPC's beat (x1 is one cycle per beat, /4 one per bar). A clocked generator keeps its rise and fall shape and locks the whole cycle to that ratio; with no clock it follows the last tempo, or 120. A one-shot generator is always free: a note starts the rise. RETRIG restarts a cycling generator on every note.
 
 
 ## The MPC screen
 
-Five function keys: MOSC, FLTR and GRAIN in signal order, then TURING and FG; MOSC, TURING and FG have a second page (press the key again; the two dots at the top say which page you are on): MOSC's settings, TURING's X slots and FG's routing. Every page is a row of modules. TURING's OFF / NOTE / MOD switch is at the top right of every page. Every page is built from blocks of four, and each block is one Q-Link bank, so on a four-knob MPC (Live III, Live II, One) the Q-Link button steps through the blocks and the MPC frames the one under your hand. Touching a control on screen jumps the Q-Links to its bank. Double-tap a knob for the large editor. Stepped settings (poly, trig, the options, mix, loop) are touch buttons.
+Six function keys: MOSC, FLTR and GRAIN in signal order, then TURING, FG and SIGNS; MOSC, TURING and FG have a second page (press the key again; the two dots at the top say which page you are on): MOSC's settings, TURING's X slots and FG's routing. Every page is a row of modules. TURING's OFF / NOTE / MOD switch is at the top right of every page. Every page is built from blocks of four, and each block is one Q-Link bank, so on a four-knob MPC (Live III, Live II, One) the Q-Link button steps through the blocks and the MPC frames the one under your hand. Touching a control on screen jumps the Q-Links to its bank. Double-tap a knob for the large editor. Stepped settings (poly, trig, the options, mix, loop) are touch buttons.
 
 **MOSC**, the oscillator. The module's column of eight lights with the slot lit in its bank's colour, the engine's name and what it is, and its OUT (bright) and AUX (blue) waveforms at the current Timbre and Morph, drawn from Mates' own engines. Under the names of Harmonics, Timbre, Morph and Twist, the page says what each does on this engine, and the right of the display says what AUX carries. The bank row has a button for each of the build's banks and the Rings bank, the playing one lit: tap one to play that bank's first slot. **ALL 40 SLOTS** (or a tap on the slot display) opens the model picker, the build's slots in a column per bank (tap a slot to play it, DONE to close). The page takes the bank's colour. The Model knob's readout names the slot and engine (G1 Virtual Analog). Banks, as rows:
 
@@ -125,7 +161,9 @@ Grain D/W is the same control as DRY/WET on the GRAIN page. It starts at zero (f
 | 2 | Env → Pitch | Env → Timbre | Env → Morph | Fine |
 | 3 | Chord Table | | | |
 
-**FG**, the four function generators side by side, one bank each: Rise, Fall, Slope and Clock (the sync knob). Each shows its shape, a LOOP button and its EOR / EOC lights.
+**FG**, the four function generators side by side, one bank each: Rise, Fall, Slope (LOG–EXP) and Depth. Each shows its shape, CYCLE and RETRIG buttons, its destination (TO: tap it for the picker), its EOR / EOC lights and, while it cycles, its nine Clock buttons.
+
+**SIGNS**, eight sine LFOs. One bank: Rate (0.01–20 Hz free; locked to the MPC it runs a power-of-two number of beats), Depth (all lanes), Lane (which lane the next knob sets) and Lane Amt. Each lane starts an eighth of a cycle after the one before. Tap a lane's card to pick its destination from every Q-Link knob. RANDOM deals new destinations to the first N lanes (LANES 1–8); the others keep theirs and stay out of the deal, so no two lanes share a destination. Model, Coarse, Level, Fine, the filter's Mix and VCA Depth are never dealt.
 
 **FG page 2, the routing** (press FG again): four banks, one routing slot each: the depth of FG1, FG2, FG3 and FG4 into the bank's destination, and how they mix (Inv / Or / Sum). Each bank's destination is the big box at its top: tap it to open that bank's picker, a panel of every Q-Link knob on every page grouped by page (MOSC, SET for MOSC's second page, FLTR, GRAIN, FG and TURING), with the current pick lit and small numbers marking which banks send where. Tap a destination to send the bank there, OFF to clear it, and DONE to close. The routing's own depth knobs are not in the list. (How the modulation lands is under Routing, above.)
 
@@ -160,7 +198,7 @@ The sequence picture is a ring of the last 16 steps: marbles are pitches (X1 blu
 - **Modes**: BP2 and BP4 (band-pass), LP2 and LP4 (low-pass, 12 and 24 dB/oct) and HP2 (high-pass): the circuit's three outputs with its 2-pole / 4-pole switch.
 - **Freq** (20 Hz to 20 kHz), **Res** (the circuit's resonance: it self-oscillates from about three quarters up), **Drive** (the circuit's input gain, +0 to +20 dB into its zener soft clipping; the output is scaled back so it does not get louder) and **Mix**. **Key Track** is a knob from 0 to 100%: how far the cutoff follows the notes.
 - **FG A** is the filter's own function generator (Rise, Fall, Slope, Depth), fired by every note, TURING's included, or free-running with LOOP. It goes to the cutoff (FREQ), the resonance (RES), the drive (DRIVE) or the mix (MIX).
-- **VCA** (FG B) shapes the level after the filter, one for all voices. AD runs rise then fall on each note; HOLD WHILE HELD stays up while a note is held, then falls. Depth at full right is a full envelope, 0 leaves the VCA open, and left of 0 ducks the sound on each note. LOOP turns it into a tremolo.
+- **VCA** (FG B) shapes the level after the filter, one for all voices. It is a circuit model of Yves Usson's discrete YuSynth VCA: clean at normal levels, an odd-harmonic squash when driven hard, and a soft turn-on at the bottom of its envelope. AD runs rise then fall on each note; HOLD stays up while a note is held, then falls; DRONE stays open. With DRONE and a Gate trig the low-pass gate stays open after the key goes up too: voice 1 drones from the start (C3 until you play a note) and every voice keeps its last note, while the Trig modes still ping over the open VCA. Depth at full right is a full envelope, 0 leaves the VCA open, and left of 0 ducks the sound on each note. LOOP turns it into a tremolo.
 
 Three modules: Filter, FG A and VCA. Banks, as rows:
 
@@ -178,7 +216,7 @@ Three modules: Filter, FG A and VCA. Banks, as rows:
 - **Seed**, what fires the grains: NOTE (while a note is held, TURING's included), MPC CLOCK (the MPC's eighth notes, as Beads' clocked mode: left of noon DENSITY divides the clock, right of noon it skips steps at random), or LATCHED (all the time, as with Beads' SEED button latched).
 - **Quality**, as on the module: Hi-Fi (16-bit, 4.4 s of buffer), Lo-Fi (12-bit, 5.8 s), Clean Tape (12-bit at half rate, 11.6 s) and Dirty Tape (8-bit μ-law at half rate with wow and flutter, 17.4 s).
 
-The picture is the buffer, now at the right: where the grains read and how far TIME's randomness spreads them, how high their pitch scatters, and how long they are. Banks, as rows:
+Each random knob sits under the knob it scatters. With SIZE fully up and SEED on MPC CLOCK, GRAIN is a tempo-locked tape echo: DENSITY picks an eighth (0.45) or a sixteenth (0.325) and TIME a whole multiple of it (1 at 0, 2 at 0.07, 3 at 0.14), so 0.325 and 0.14 give a dotted eighth. Banks, as rows:
 
 | Bank | 1 | 2 | 3 | 4 |
 | --- | --- | --- | --- | --- |
@@ -186,7 +224,7 @@ The picture is the buffer, now at the right: where the grains read and how far T
 | 2 | Time ± | Size ± | Shape ± | Pitch ± |
 | 3 | Density | Feedback | Dry/Wet | Reverb |
 
-**Live View** (FG's two pages and TURING's X slots) makes the playheads, the EOR / EOC lights and the mix markers move with the generators, at most ten times a second. It is off by default: the pictures that follow your knobs always update, and the moving ones are an extra that asks more of the MPC's screen. Switch it off if the screen ever stutters.
+The playheads, the EOR / EOC lights and the mix markers move with the generators, at most ten times a second.
 
 In Program Q-Link mode the sixteen knobs are Model, Harmonics, Timbre, Morph, Twist, Coarse, Grain D/W, Reverb, then FG1–FG4 Rise and FG1–FG4 Fall.
 
