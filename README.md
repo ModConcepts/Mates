@@ -17,6 +17,10 @@ Includes open-source DSP code by Émilie Gillet (Mutable Instruments), used unde
 
 The source is at [github.com/ModConcepts/Mates](https://github.com/ModConcepts/Mates). Mates is free and open source, and stays that way. If it earns a place in your beats, you can support ModConcepts with a tip on **[Ko-fi](https://ko-fi.com/E2O82BZ5D8)**: it keeps the updates coming.
 
+## What's new in 1.3.1
+
+- **One look across every page**: TURING's X slots (page 2), FG's routing (page 2) and SIGNS now sit on the same brushed-silver faceplates as TURING and FG. Only the look has changed: sound, parameters, presets and saved projects are as in 1.3.0.
+
 ## What's new in 1.3.0
 
 - **SIGNS**, a new page after FG (from ModConcepts Friends): eight sine LFOs at one rate, each a step further round the cycle, free or locked to the MPC's tempo. Each lane goes to any Q-Link knob with its own amount; **RANDOM** deals new destinations to the first N lanes (LANES 1–8) and leaves the rest.
