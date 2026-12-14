@@ -127,7 +127,7 @@ def module_bg(img, x, w, title, sub, col, th=None, glyph=None):
 
 def qbadge(d, x, y, bank, n, col):
     A.rrect(d, (x - 15, y - 8, x + 15, y + 8), 8, fill=A.hexc(DISPLAY_FILL), outline=A.hexc(col), width=1)
-    text(d, (x, y), "Q%d·%d" % (bank, n), 10, col, "mm", 0, "Bold")
+    A.text(d, (x, y), "Q%d·%d" % (bank, n), A.F("Bold", 10), A.hexc(col), "mm", spacing=0)   # always on the dark badge
 
 
 def kticks(d, cx, cy, r, n=11):
@@ -886,7 +886,7 @@ def route_x_bg():
     for k in range(4):
         x, w = mod_x(4, k)
         hue = A.X_HUE
-        d = module_bg(img, x, w, "SLOT %s" % "ABCD"[k], "TURING X", hue)
+        d = module_bg(img, x, w, "SLOT %s" % "ABCD"[k], None, hue, HW.TH_SILVER, HW.g_dots)
         text(d, (x + 20, XS_BOX_Y - 8), "DESTINATION", 9, FAINT, "ls", 1.5)
         knob_bg(img, x + w / 2, XS_KY, 34, "DEPTH", CREAM, (1, k + 1))
         d = ImageDraw.Draw(img)
@@ -928,8 +928,10 @@ def build_route_x(skin):
             st = A.strip(lambda f, l=l: A.mrb_meter_frame(mw, 12, f, 33, A.X_HUES[l]), 33, mw, 12)
             comps.append(B.view(skin, "xmeter_%d.png" % l, st, 33, x + 20, XS_METER_Y, "mrb_x%d" % (l + 1), inval=vis))
             note = A.canvas(mw, 16)
-            text(ImageDraw.Draw(note), (0, 8), "X%d · STEPS WITH t%d%s" % (l + 1, l + 1, " (EVERY CLOCK)" if l == 1 else ""),
-                 9, A.X_HUES[l], "lm", 1.2)
+            nd = ImageDraw.Draw(note)   # 1.3: on the silver face, a hue dot and dark ink
+            nd.ellipse([0, 4 * S, 8 * S, 12 * S], fill=A.hexc(A.X_HUES[l]))
+            A.text(nd, (14, 8), "X%d · STEPS WITH t%d%s" % (l + 1, l + 1, " (EVERY CLOCK)" if l == 1 else ""),
+                   A.F("Bold", 9), A.hexc(FG_INK), "lm", spacing=1.2)
             comps.append(B.image_entry(skin.image("xnote_%d.png" % l, A.finish(note)), x + 20, XS_METER_Y + 22, mw, 16,
                                        inval=vis))
         for c in comps[first:]:
@@ -1072,7 +1074,7 @@ def route_bg():
     img, d = page_canvas("FG · ROUTING", "TAP A DESTINATION TO CHOOSE WHERE FG1–FG4 GO", 1)
     for b in range(4):
         x, w = mod_x(4, b)
-        d = module_bg(img, x, w, "BANK %d" % (b + 1), "ROUTING SLOT", CREAM)
+        d = module_bg(img, x, w, "BANK %d" % (b + 1), None, CREAM, HW.TH_SILVER, HW.g_env)
         text(d, (x + 20, MOD_Y + 58), "DESTINATION", 9, FAINT, "ls", 1.5)
         text(d, (x + w / 2, MOD_Y + 156), "MIX", 10, FAINT, "ms", 1.5)
         for k in range(4):
@@ -1126,7 +1128,7 @@ def lane_xy(i):
 
 def signs_bg():
     img, d = page_canvas("SIGNS", None, None)
-    d = module_bg(img, SG_X, SG_W, "SIGNS", "8 SINES · ONE RATE", SIGNS_C)
+    d = module_bg(img, SG_X, SG_W, "SIGNS", None, SIGNS_C, HW.TH_SILVER, HW.g_wave)
     x, y, w, h = SG_DISP
     display_box(d, x, y, w, h)
     for l in range(8):
@@ -1140,17 +1142,19 @@ def signs_bg():
     for i, (lab, col, q) in enumerate([("RATE", SIGNS_C, (1, 1)), ("DEPTH", SIGNS_C, (1, 2)),
                                        ("LANE", CREAM, (1, 3)), ("LANE AMT", CREAM, (1, 4))]):
         knob_bg(img, SG_KX[i % 2], SG_KY[i // 2], 34, lab, col, q)
-    d = module_bg(img, DS_X, DS_W, "DESTINATIONS", "8 LANES · ANY PARAMETER", SIGNS_C)
+    d = module_bg(img, DS_X, DS_W, "DESTINATIONS", None, SIGNS_C, HW.TH_SILVER, HW.g_loop)
     for c in range(2):
         x0, _ = lane_xy(c * 4)
         text(d, (x0, LN_Y0 - 10), "Q%d · LANES %d–%d" % (c + 2, c * 4 + 1, c * 4 + 4), 10, FAINT, "ls", 2.0, "Bold")
     for i in range(8):
         lx, ly = lane_xy(i)
+        DARKS.append((lx, ly, lx + LN_CW, ly + LN_H))
         A.rrect(d, (lx, ly, lx + LN_CW, ly + LN_H), 10, fill=A.hexc(CARD_FILL), outline=A.hexc(CARD_LINE))
         d.ellipse([(lx + 12) * S, (ly + 16) * S, (lx + 36) * S, (ly + 40) * S], fill=A.hexc(LANE_COLS[i]))
         text(d, (lx + 24, ly + 28), str(i + 1), 12, "#0B0D10", "mm", 0, "Bold")
     # the dice box: RANDOM, and how many lanes it deals (the first N; the rest keep theirs)
     bx0 = DS_X + (DS_W - BOX_W) / 2
+    DARKS.append((bx0, BOX_Y, bx0 + BOX_W, BOX_Y + BOX_H))
     A.rrect(d, (bx0, BOX_Y, bx0 + BOX_W, BOX_Y + BOX_H), 14, fill=A.hexc(CARD_FILL), outline=A.hexc(SIGNS_C, 120))
     text(d, (bx0 + 14 + RND_W + 20, BOX_Y + 32), "LANES", 10, FAINT, "ls", 1.8, "Bold")
     return img
@@ -1167,7 +1171,7 @@ def random_button(w, h, on):
     for px, py in ((-13, -13), (13, -13), (0, 0), (-13, 13), (13, 13)):
         d.ellipse([(cx + px - 5) * S, (cy + py - 5) * S, (cx + px + 5) * S, (cy + py + 5) * S], fill=ink)
     text(d, (x0 + 100, h / 2 - 10), "RANDOM", 28, ink, "lm", 4.0, "Bold")
-    text(d, (x0 + 102, h / 2 + 22), "DEAL NEW DESTINATIONS", 11, "#0B0D10" if on else DIM, "lm", 1.6)
+    A.text(d, (x0 + 102, h / 2 + 22), "DEAL NEW DESTINATIONS", A.F("SemiBold", 11), A.hexc("#0B0D10" if on else DIM), "lm", spacing=1.6)
     return A.finish(img)
 
 
