@@ -76,6 +76,12 @@ public:
         return i;
     }
 
+#if defined(__arm__) && !defined(__aarch64__)
+    static constexpr bool kGen1 = true;    // the 32-bit build, for Gen1 MPCs
+#else
+    static constexpr bool kGen1 = false;
+#endif
+
     Mates() : mpc::Plugin(makeInfo())
     {
         using namespace mpc;
@@ -86,7 +92,9 @@ public:
             {
                 std::vector<std::string> options;
                 for (int k = 0; k < POPT_MAX && POPT[i][k] != nullptr; ++k) options.push_back(POPT[i][k]);
-                addParam(choiceParam(d.key, PNAME[i], options, (int)d.def));
+                int def = (int)d.def;
+                if (kGen1 && i == P_RPL_ON) def = 2;   // Gen1: the filter starts in Eco
+                addParam(choiceParam(d.key, PNAME[i], options, def));
             }
             else if (d.law == LAW_INT)
                 addParam(intParam(d.key, PNAME[i], (int)d.min, (int)d.max, (int)d.def, i == P_COARSE ? "st" : ""));
@@ -102,7 +110,17 @@ public:
         if (numParams() != P_COUNT) mpc::log("Mates: parameter count mismatch");
 
         for (int k = 0; k < PRESET_COUNT; ++k)
-            addProgram(PRESET_NAME[k], std::vector<float>(PRESET_VALUE[k], PRESET_VALUE[k] + P_COUNT));
+        {
+            std::vector<float> v(PRESET_VALUE[k], PRESET_VALUE[k] + P_COUNT);
+            if (kGen1)
+            {
+                // Gen1 (32-bit, a slower CPU): every preset plays one voice with the filter
+                // in Eco. Both can still be raised on the MOSC and FLTR pages.
+                v[P_POLY] = 0.0f;                       // "1"
+                if (v[P_RPL_ON] == 1.0f) v[P_RPL_ON] = 2.0f;   // HQ -> Eco
+            }
+            addProgram(PRESET_NAME[k], v);
+        }
 
         // The voices and the reverb memory, on the heap. They start on the Palette build
         // Mates was made with; the library looks for others on the MPC's drives on its own

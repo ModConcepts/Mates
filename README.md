@@ -17,6 +17,10 @@ Includes open-source DSP code by Émilie Gillet (Mutable Instruments), used unde
 
 The source is at [github.com/ModConcepts/Mates](https://github.com/ModConcepts/Mates). Mates is free and open source, and stays that way. If it earns a place in your beats, you can support ModConcepts with a tip on **[Ko-fi](https://ko-fi.com/E2O82BZ5D8)**: it keeps the updates coming.
 
+## What's new in 1.3.2
+
+- **Gen1 MPCs** (Live, X, One, Force on MPC OS 3.10.1): Mates now comes in a 32-bit build too. Gen1 CPUs are slower, so on Gen1 every preset plays one voice with the filter in Eco; both can be raised on the MOSC and FLTR pages if your project has the headroom. Gen1 support is new and not yet tested on Gen1 hardware: reports are welcome. Nothing changes on Gen2.
+
 ## What's new in 1.3.1
 
 - **One look across every page**: TURING's X slots (page 2), FG's routing (page 2) and SIGNS now sit on the same brushed-silver faceplates as TURING and FG. Only the look has changed: sound, parameters, presets and saved projects are as in 1.3.0.
