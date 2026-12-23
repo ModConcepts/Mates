@@ -85,6 +85,10 @@ struct Voice {
     float hold[4];          /* Hold (S&H): harmonics, timbre, morph, twist at the strike */
     float drift[2];         /* Drift / Step: timbre and morph offsets */
     float drift_v[2];
+    /* 1.4: expression. The MIDI channel that struck it (MPE: each note its own), or -1 (TURING),
+     * and its pressure, slide and bend now (smoothed: they arrive as steps). */
+    int chan;
+    float x_press, x_slide, x_bend;
 };
 
 struct Mod {
@@ -141,6 +145,7 @@ struct Core {
     float bus_out[NDEST];   /* the mixed modulation that reached each destination last block */
     int route_moved[16];    /* the parameters ROUTE's slots (FG 0-3, Turing X 4-7, SIGNS lanes 8-15) moved last block (-1: none) */
     double signs_ph;        /* SIGNS: lane 1's phase, 0..1; lane l is l/8 ahead */
+    double signs_hz;        /* SIGNS: the rate it runs at now (for the live displays) */
     float xslot_v[4];       /* each Turing X slot's source after its shape (stepped or smoothed) */
     /* MRBLES state */
     float mrb_root;         /* the last MIDI note played while MRBLES runs */
@@ -184,6 +189,21 @@ struct Core {
     float sm_spring;
     /* GRAIN state */
     float sm_grn[7];        /* time, size, shape, pitch (pot), density, feedback, dry/wet */
+    /* 1.4: expression. MPE (set by the shell each block from the SDK's MPE settings): every note
+     * on its own channel, with its own bend, pressure (channel pressure) and slide (CC 74).
+     * Without MPE the pads' aftertouch (per note) and channel pressure still press, and CC 74
+     * still slides, for every voice. */
+    int mpe_on, mpe_master;      /* MPE playing, and its master channel (0 or 15) */
+    float mpe_bend_range;        /* semitones */
+    int note_chan;               /* the channel of the note being struck */
+    float ch_bend[16], ch_press[16], ch_slide[16];
+    float note_press[128];       /* polyphonic aftertouch, per key */
+    float all_press, all_slide;  /* channel pressure and CC 74 without MPE */
+    float x_cut;                 /* the expression's push on FLTR's cutoff, octaves (last block) */
+    int x_last;                  /* the voice struck last, for the screen's rings */
+    /* 1.5 MIDI out: TURING's notes, queued for the shell's MIDI port (on, lane, note); drained each block */
+    uint8_t mout[64][3];
+    int mout_n;
 };
 
 inline float clampf(float x, float lo, float hi) {
@@ -323,9 +343,10 @@ inline int quartic_dest(const Core *t, int d) {
 /* Display-only parameters, written by the shell for the skin's film strips. */
 inline int is_display_param(int i) {
     return (i >= P_S1_SCOPE && i <= P_S4_SCOPE) || (i >= P_MOSC_WAVE && i <= P_POSITION_OUT) ||
-           (i >= P_SPARE6 && i <= P_PAL_SOURCE) || (i >= P_SLOT1_ENG && i <= P_SLOT32_ENG) || (i >= P_PAL_PLAYING && i <= P_PAL_DET8) ||
+           (i >= P_PAL_TABLES && i <= P_PAL_SOURCE) || (i >= P_SLOT1_ENG && i <= P_SLOT32_ENG) || (i >= P_PAL_PLAYING && i <= P_PAL_DET8) ||
            (i >= P_MRB_COL1 && i <= P_MRB_DIST) || (i >= P_RPL_SWEEP && i <= P_RPB_SHAPE) ||
-           (i >= P_GRN_CLOUD && i <= P_GRN_STRIP) || (i >= P_MRB_L2_1 && i <= P_MRB_X3);
+           (i >= P_GRN_CLOUD && i <= P_GRN_STRIP) || (i >= P_MRB_L2_1 && i <= P_MRB_X3) ||
+           (i >= P_RING_HARMONICS && i < P_COUNT);
 }
 
 inline int key_index(const char *key) {
@@ -474,6 +495,18 @@ inline int format_display(int i, float v, float partner, char *buf, int n) {
     }
     if (i == P_RPL_DRIVE) {   /* the input gain stage: 0.3 to 3, so +0 to +20 dB into the zeners */
         snprintf(buf, (size_t)n, "+%d dB", (int)lroundf(20.f * clampf(v, 0.f, 1.f)));
+        return 1;
+    }
+    if (i == P_RPL_FM) {      /* 1.5: LFO Shape */
+        static const char *const NAMES[4] = {"Sine", "Triangle", "Saw", "Square"};
+        const float x = clampf(v, 0.f, 1.f) * 3.f;
+        const int k = (int)lroundf(x);
+        if (fabsf(x - (float)k) < 0.04f) snprintf(buf, (size_t)n, "%s", NAMES[k]);
+        else snprintf(buf, (size_t)n, "%s > %s", NAMES[(int)x], NAMES[(int)x + 1]);
+        return 1;
+    }
+    if (i == P_PAL_SLOTS) {   /* 1.5: LFO Spread */
+        snprintf(buf, (size_t)n, "%d%%", (int)lroundf(clampf(v, 0.f, 1.f) * 100.f));
         return 1;
     }
     if (i == P_SIGNS_RATE) {
@@ -697,6 +730,8 @@ inline void strike_voice(Core *t, float note) {
     v->blocks = 0;
     v->age = ++t->age_clock;
     v->vel = t->vel;
+    v->chan = t->note_chan;
+    t->x_last = (int)(v - t->voice);
     if (v->triggered) v->blank = 1;   /* the trigger must fall before it can rise again */
     v->hold[0] = t->p[P_HARMONICS];
     v->hold[1] = t->p[P_TIMBRE];
@@ -743,7 +778,9 @@ inline void mrb_strike(Core *t, int lane, float note) {
     int slot = clampi((int)lroundf(note), 0, 127);
     t->down[slot] = 1;
     t->mrb_lnote[lane] = slot;
+    if (t->mout_n < 64) { t->mout[t->mout_n][0] = 1; t->mout[t->mout_n][1] = (uint8_t)lane; t->mout[t->mout_n][2] = (uint8_t)slot; t->mout_n++; }
     t->vel = 0.8f;
+    t->note_chan = -1;   /* TURING's notes have no channel: they take the shared expression */
     strike_voice(t, note);
     trig_mods(t);
 }
@@ -751,6 +788,7 @@ inline void mrb_strike(Core *t, int lane, float note) {
 inline void mrb_release(Core *t, int lane) {
     int slot = t->mrb_lnote[lane];
     t->mrb_lnote[lane] = -1;
+    if (slot >= 0 && t->mout_n < 64) { t->mout[t->mout_n][0] = 0; t->mout[t->mout_n][1] = (uint8_t)lane; t->mout[t->mout_n][2] = (uint8_t)slot; t->mout_n++; }
     if (slot >= 0) {
         bool shared = false;   /* two outputs on one note share its voice */
         for (int l = 0; l < 3; l++) shared = shared || t->mrb_lnote[l] == slot;
@@ -904,6 +942,26 @@ inline void snap(Core *t) {
 
 /* Positive is exponential, through to hyper-exponential at full clockwise.
  * Negative is the extended logarithmic range: slower, and longer overall. */
+/* 1.5 LFO shape (Friends 1.1.0): sine > triangle > saw > square (sh 0..1), each rising through zero at
+ * phase 0, so the morph never cancels and the lanes line up with the picture. */
+inline float lfo_wave(float ph, float sh) {
+    ph -= floorf(ph);
+    const float si = sinf(6.2831853f * ph);
+    const float tr = ph < 0.25f ? 4.f * ph : (ph < 0.75f ? 2.f - 4.f * ph : 4.f * ph - 4.f);
+    float sw = ph + 0.5f;
+    sw -= floorf(sw);
+    sw = 2.f * sw - 1.f;
+    const float sq = ph < 0.5f ? 1.f : -1.f;
+    sh = clampf(sh, 0.f, 1.f);
+    if (sh < 1.f / 3.f) return si + (tr - si) * sh * 3.f;
+    if (sh < 2.f / 3.f) return tr + (sw - tr) * (sh * 3.f - 1.f);
+    return sw + (sq - sw) * fminf(1.f, sh * 3.f - 2.f);
+}
+/* Lane l's phase: lane 1's plus l eighths of a cycle times SPREAD. */
+inline double lfo_lane_phase(const Core *t, int l) {
+    return t->signs_ph + (double)l * 0.125 * (double)clampf(t->p[P_PAL_SLOTS], 0.f, 1.f);
+}
+
 inline float ad_shape(float slope) {
     float s = clampf(slope, -1.f, 1.f);
     if (s >= 0.f) return s * 4.5f;
@@ -1253,6 +1311,29 @@ inline void offer_config(Core *t, const palette::Config *c) {
 
 /* ---- MOSC: one 12-sample block of the Plaits voices at the module's rate, spread across
  * the stereo field when there is more than one, into the resampler's ring. */
+/* 1.4: where Press and Slide go (Press To / Slide To): */
+enum { XD_OFF = 0, XD_TIMBRE, XD_MORPH, XD_HARMONICS, XD_TWIST, XD_COLOUR, XD_DECAY, XD_CUTOFF, XD_N };
+/* A voice's push on one destination, -1..1 of the knob's travel: its pressure (0..1) times
+ * Press Amount, plus its slide around the middle (-1..1) times Slide Amount. */
+inline float voice_expr(const Core *t, const Voice *v, int dest) {
+    float m = 0.f;
+    if (clampi((int)lroundf(t->base[P_SPARE6]), 0, XD_N - 1) == dest) m += v->x_press * t->base[P_SPARE7];
+    if (clampi((int)lroundf(t->base[P_SPARE8]), 0, XD_N - 1) == dest) m += (v->x_slide * 2.f - 1.f) * t->base[P_SPARE9];
+    return m;
+}
+/* Follow the voice's channel (MPE) or the shared pressure and slide, smoothed (~8 ms). */
+inline void voice_expr_follow(Core *t, Voice *v, float coef) {
+    const int mpe = t->mpe_on && v->chan >= 0 && v->chan != t->mpe_master;
+    float press = v->slot >= 0 ? t->note_press[v->slot & 127] : 0.f;
+    if (t->all_press > press) press = t->all_press;
+    if (mpe && t->ch_press[v->chan] > press) press = t->ch_press[v->chan];
+    const float slide = mpe ? t->ch_slide[v->chan] : t->all_slide;
+    const float bend = mpe ? t->ch_bend[v->chan] : 0.f;
+    v->x_press += (press - v->x_press) * coef;
+    v->x_slide += (slide - v->x_slide) * coef;
+    v->x_bend += (bend - v->x_bend) * coef;
+}
+
 inline void render_osc(Core *t) {
     const float dt = (float)OSC_BLOCK / plaits::kCorrectedSampleRate;
     const float follow = 1.f - expf(-dt / 0.012f);
@@ -1325,6 +1406,9 @@ inline void render_osc(Core *t) {
         gr[vi] = poly == 1 ? 1.f : sinf(th) * 1.41421356f;
     }
     const float coarse = (float)lroundf(t->p[P_COARSE]);
+    const float xcoef = 1.f - expf(-dt / 0.008f);
+    const float base_decay = patch.decay, base_colour = patch.lpg_colour;
+    float x_cut = 0.f;
     int active[4];
     for (int vi = 0; vi < poly; vi++) {
         Voice *v = &t->voice[vi];
@@ -1334,13 +1418,20 @@ inline void render_osc(Core *t) {
             v->alive = 1;
             v->blocks = 0;
         }
+        voice_expr_follow(t, v, xcoef);
         active[vi] = voice_on(t, v);
         if (!active[vi]) continue;
         const float *src = hold ? v->hold : NULL;
-        patch.harmonics = clampf(src ? src[0] : t->sm_harmonics, 0.f, 1.f);
-        patch.timbre = clampf(src ? src[1] : t->sm_timbre, 0.f, 1.f);
-        patch.morph = clampf(src ? src[2] : t->sm_morph, 0.f, 1.f);
-        vs.twist = clampf(src ? src[3] : t->sm_twist, 0.f, 1.f);
+        patch.harmonics = clampf((src ? src[0] : t->sm_harmonics) + voice_expr(t, v, XD_HARMONICS), 0.f, 1.f);
+        patch.timbre = clampf((src ? src[1] : t->sm_timbre) + voice_expr(t, v, XD_TIMBRE), 0.f, 1.f);
+        patch.morph = clampf((src ? src[2] : t->sm_morph) + voice_expr(t, v, XD_MORPH), 0.f, 1.f);
+        vs.twist = clampf((src ? src[3] : t->sm_twist) + voice_expr(t, v, XD_TWIST), 0.f, 1.f);
+        patch.decay = clampf(base_decay + voice_expr(t, v, XD_DECAY), 0.f, 1.f);
+        patch.lpg_colour = clampf(base_colour + voice_expr(t, v, XD_COLOUR), 0.f, 1.f);
+        {
+            const float c = voice_expr(t, v, XD_CUTOFF);
+            if (fabsf(c) > fabsf(x_cut)) x_cut = c;
+        }
         if (atten == 1) {
             /* Drift: a slow random walk, faster and wider the further each knob is turned. */
             for (int k = 0; k < 2; k++) {
@@ -1359,7 +1450,7 @@ inline void render_osc(Core *t) {
             patch.timbre = clampf(patch.timbre + dt0 * ra, 0.f, 1.f);
             patch.morph = clampf(patch.morph + dm0 * rb, 0.f, 1.f);
         }
-        patch.note = coarse + t->sm_fine + t->bend + t->osc_pitch;
+        patch.note = coarse + t->sm_fine + t->bend + t->osc_pitch + v->x_bend;
         plaits::Modulations m;
         memset(&m, 0, sizeof m);
         m.note = v->note;
@@ -1387,6 +1478,7 @@ inline void render_osc(Core *t) {
             if (v->quiet >= 8 || v->blocks > 48000 / OSC_BLOCK * 10) v->alive = 0;
         }
     }
+    t->x_cut = 5.f * x_cut;   /* full Amount: five octaves */
     const float aux_mix = clampf(t->sm_aux, 0.f, 1.f);
     for (int i = 0; i < OSC_BLOCK; i++) {
         float mix[2] = {0.f, 0.f};
@@ -1509,15 +1601,18 @@ inline void run_block(Core *t) {
      * ROUTE's destinations with its own amount. */
     {
         double hz = 0.01 * pow(2000.0, (double)clampf(t->p[P_SIGNS_RATE], 0.f, 1.f));
-        if ((int)lroundf(t->base[P_SIGNS_SYNC]) == 1) {
+        const int sync = (int)lroundf(t->base[P_SIGNS_SYNC]);
+        if (sync == 1) {
             double bpm = t->bpm > 1.0 ? t->bpm : 120.0;
             double beats = clampf((float)(bpm / 60.0 / hz), 0.25f, 64.f);
             beats = exp2(round(log2(beats)));
+            hz = bpm / 60.0 / beats;
             if (t->have_clock && t->bpm > 1.0 && t->ppq >= 0) t->signs_ph = fmod(t->ppq / beats, 1.0);
             else t->signs_ph += (double)dt * bpm / 60.0 / beats;
         } else
             t->signs_ph += (double)dt * hz;
         t->signs_ph -= floor(t->signs_ph);
+        t->signs_hz = hz;
     }
     const float signs_depth = clampf(t->p[P_SIGNS_DEPTH], 0.f, 1.f);
     for (int k = 0; k < 16; k++) {
@@ -1532,8 +1627,7 @@ inline void run_block(Core *t) {
         else if (k >= 8) {
             float a = t->base[P_LANE1_AMT + k - 8] * signs_depth;
             if (fabsf(a) < 1e-4f) continue;
-            double ph = t->signs_ph + (double)(k - 8) * 0.125;
-            m = sinf(6.2831853f * (float)(ph - floor(ph))) * atten_law(a, i == P_COARSE);
+            m = lfo_wave((float)fmod(lfo_lane_phase(t, k - 8), 1.0), t->p[P_RPL_FM]) * atten_law(a, i == P_COARSE);
         } else {
             float a = t->base[XSLOT_DEPTH[k - 4]];
             if (fabsf(a) < 1e-4f) continue;
@@ -1580,7 +1674,7 @@ inline void run_block(Core *t) {
     if (rpl_on) {
         t->riple[0].set_quality(rpl_state == 1);
         t->riple[1].set_quality(rpl_state == 1);
-        float oct = 9.9658f * clampf(t->p[P_RPL_FREQ], 0.f, 1.f);
+        float oct = 9.9658f * clampf(t->p[P_RPL_FREQ], 0.f, 1.f) + t->x_cut;
         float res = t->p[P_RPL_RES];
         float drv = t->sm_rpl_drive;
         float mix = t->sm_rpl_mix;
@@ -1673,7 +1767,9 @@ inline void process(Core *t, const float *in_l, const float *in_r, float *out_l,
 /* ---- Display values for the skin. Film-strip layouts must match design/skin_layout.py. */
 constexpr int MW_T = 3, MW_M = 3;                  /* mosc_wave: timbre x morph, per engine (9) */
 constexpr int ML_N = 6;                            /* mosc_lpg: decay x colour curve     (36) */
-constexpr int SH_RF = 5, SH_FILL = 3, SH_SL = 3;  /* fgN_shape: rise share x length x slope (45) */
+constexpr int SH_RF = 5, SH_FILL = 3, SH_SL = 3;  /* RIPLE's shapes: rise share x length x slope (45) */
+constexpr int RPL_SL = 7;                          /* FLTR's FG A and VCA: 7 slope steps (105) */
+constexpr int FG_SL = 9;                           /* FG page: 9 slope steps, LOG..linear..EXP (135) */
 constexpr int PH_N = 33;                           /* fgN_phase: 0 = none, 1..32  */
 constexpr int RG_N = 9;                            /* range: lo x hi              (81) */
 constexpr int OUT_N = 34;                          /* out: 0 = none, 1..33        */
@@ -1727,14 +1823,14 @@ inline int fg_fill_bin(const Core *t, int s) {
 }
 /* An envelope's picture from its rise, fall and slope parameters (FG page and RIPLE). */
 inline float display_shape(const Core *t, int atk, int dec, int slope) {
-    int sl = qbin((t->p[slope] + 1.f) * 0.5f, SH_SL);
-    return frame_value((rise_bin(t, atk, dec) * SH_FILL + fill_bin(t, atk, dec)) * SH_SL + sl,
-                       SH_RF * SH_FILL * SH_SL);
+    int sl = qbin((t->p[slope] + 1.f) * 0.5f, RPL_SL);
+    return frame_value((rise_bin(t, atk, dec) * SH_FILL + fill_bin(t, atk, dec)) * RPL_SL + sl,
+                       SH_RF * SH_FILL * RPL_SL);
 }
 inline float fg_fill(int bin) { return 0.06f + 0.94f * (float)bin / (float)(SH_FILL - 1); }
 inline float display_fg_shape(const Core *t, int s) {
-    int sl = qbin((t->p[src_base(s) + F_SLOPE] + 1.f) * 0.5f, SH_SL);
-    return frame_value((fg_rise_bin(t, s) * SH_FILL + fg_fill_bin(t, s)) * SH_SL + sl, SH_RF * SH_FILL * SH_SL);
+    int sl = qbin((t->p[src_base(s) + F_SLOPE] + 1.f) * 0.5f, FG_SL);
+    return frame_value((fg_rise_bin(t, s) * SH_FILL + fg_fill_bin(t, s)) * FG_SL + sl, SH_RF * SH_FILL * FG_SL);
 }
 /* Where the generator is along the drawn cycle, from its level and stage. */
 inline float display_fg_phase(const Core *t, int s) {
@@ -1749,6 +1845,28 @@ inline float display_fg_phase(const Core *t, int s) {
     double rf = (double)fg_rise_bin(t, s) / (double)(SH_RF - 1);
     double ph = (m->ad_stage == 0 ? tau * rf : rf + tau * (1.0 - rf)) * fg_fill(fg_fill_bin(t, s));
     return frame_value(1 + (int)lround(clampf((float)ph, 0.f, 1.f) * (PH_N - 2)), PH_N);
+}
+
+/* LFO on screen (as Friends 1.1.0). The scope draws the lanes as they are, one cycle wide:
+ * signs_wave picks SHAPE x SPREAD (LF_SH x LF_SP pictures); signs_scope is the "now" line
+ * across them (frame 0: none, past a few Hz the screen can't follow it; 1..LF_POS where lane 1
+ * is in its cycle). Each lane's value now, for its destination card: frame 0 while the lane
+ * goes nowhere, 1..SG_LANE_N-1 its -1..+1 swing. */
+constexpr int LF_SH = 9, LF_SP = 5, LF_POS = 32, SG_LANE_N = 33;
+inline float display_signs_wave(const Core *t) {
+    const int si = qbin(t->p[P_RPL_FM], LF_SH), pi = qbin(t->p[P_PAL_SLOTS], LF_SP);
+    return frame_value(si * LF_SP + pi, LF_SH * LF_SP);
+}
+inline float display_signs_scope(const Core *t) {
+    if (t->signs_hz > 3.0) return 0.f;
+    return frame_value(1 + clampi((int)(t->signs_ph * LF_POS), 0, LF_POS - 1), LF_POS + 1);
+}
+inline float display_sg_lane(const Core *t, int l) {
+    const int dest = ROUTE_TARGET[clampi((int)lroundf(t->base[P_LANE1_DEST + l]), 0, ROUTE_TARGET_N - 1)];
+    const float a = t->base[P_LANE1_AMT + l] * clampf(t->p[P_SIGNS_DEPTH], 0.f, 1.f);
+    if (dest < 0 || fabsf(a) < 1e-4f) return 0.f;
+    const float m = lfo_wave((float)fmod(lfo_lane_phase(t, l), 1.0), t->p[P_RPL_FM]) * clampf(a, -1.f, 1.f);
+    return frame_value(1 + (int)lroundf((m + 1.f) * 0.5f * (float)(SG_LANE_N - 2)), SG_LANE_N);
 }
 
 /* The span the mixed signal can cover at a destination, from the depths and the mix. */
@@ -1842,6 +1960,15 @@ inline void reset(Core *t) {
         for (int k = 0; k < 4; k++) v->hold[k] = 0.5f;
         v->drift[0] = v->drift[1] = v->drift_v[0] = v->drift_v[1] = 0.f;
     }
+    for (int i = 0; i < 4; i++) {
+        t->voice[i].chan = -1;
+        t->voice[i].x_press = 0.f;
+        t->voice[i].x_slide = 0.5f;
+        t->voice[i].x_bend = 0.f;
+    }
+    for (int c = 0; c < 16; c++) t->ch_slide[c] = 0.5f;
+    t->all_slide = 0.5f;
+    t->mpe_bend_range = 48.f;
     t->applied_poly = -1;
     t->verb.Init(t->verb_buf, SR);
     t->verb.Clear();
@@ -1904,22 +2031,40 @@ inline void destroy(Core *t) {
     delete t;
 }
 
-/* One MIDI message: notes, pitch bend (two semitones), sustain, all notes / sound off. */
+/* One MIDI message: notes, pitch bend (two semitones), sustain, all notes / sound off, and
+ * (1.4) expression: polyphonic aftertouch and channel pressure (Press), CC 74 (Slide), and with
+ * MPE on each note channel's own bend, pressure and slide. */
+inline int mpe_note_channel(const Core *t, int ch) { return t->mpe_on && ch != t->mpe_master; }
 inline void midi(Core *t, const uint8_t *msg, int len) {
     if (!t || !msg || len < 1) return;
     int st = msg[0] & 0xf0;
+    int ch = msg[0] & 0x0f;
     if ((st == 0x90 || st == 0x80) && len >= 3) {
         int note = msg[1] & 127;
         int vel = msg[2] & 127;
-        if (st == 0x90 && vel) note_on(t, note, vel);
-        else note_off(t, note);
+        t->note_chan = ch;
+        if (st == 0x90 && vel) {
+            t->note_press[note] = 0.f;
+            note_on(t, note, vel);
+        } else
+            note_off(t, note);
     } else if (st == 0xe0 && len >= 3) {
         int v = (msg[1] & 127) | ((msg[2] & 127) << 7);
-        t->bend = (v - 8192) * (2.f / 8192.f);
+        if (mpe_note_channel(t, ch)) t->ch_bend[ch] = (v - 8192) * (t->mpe_bend_range / 8192.f);
+        else t->bend = (v - 8192) * (2.f / 8192.f);
+    } else if (st == 0xa0 && len >= 3) {
+        t->note_press[msg[1] & 127] = (msg[2] & 127) / 127.f;
+    } else if (st == 0xd0 && len >= 2) {
+        float v = (msg[1] & 127) / 127.f;
+        if (mpe_note_channel(t, ch)) t->ch_press[ch] = v;
+        else t->all_press = v;
     } else if (st == 0xb0 && len >= 3) {
         int cc = msg[1] & 127;
         int v = msg[2] & 127;
-        if (cc == 64) {
+        if (cc == 74) {
+            if (mpe_note_channel(t, ch)) t->ch_slide[ch] = v / 127.f;
+            else t->all_slide = v / 127.f;
+        } else if (cc == 64) {
             int was = t->sustain;
             t->sustain = v >= 64;
             if (was && !t->sustain) {

@@ -87,7 +87,7 @@ def compute_display(v, phase=0.3):
     v["mosc_engine"] = fv(eng, ne)
     for k in range(gen_params.MAX_SLOTS):
         v["slot%d_eng" % (k + 1)] = fv(slots[k] if k < len(slots) else 0, ne)
-    v["pal_slots"] = (len(slots) // 8) / 4
+    v["pal_nslots"] = (len(slots) // 8) / 4
     v["pal_tables"] = 4 / 16
     v["pal_source"] = 0
     # the Builds panel, as the mock-up's three builds
@@ -98,11 +98,12 @@ def compute_display(v, phase=0.3):
         v["pal_row%d" % n] = st / 4
         v["pal_det%d" % n] = 0
     live = True   # 1.2: Live View is always on
+    v["signs_wave"] = fv(qbin(v.get("rpl_fm", 0.0), 9) * 5 + qbin(v.get("pal_slots", 1.0), 5), 45)
     for s in range(1, 5):
         r, f = ad_panel(v["s%d_attack" % s]), ad_panel(v["s%d_decay" % s])
-        rf = qbin(r / (r + f), 8)
-        fill = qbin(math.log((r + f) / 0.008) / math.log(2000), 6)
-        v["fg%d_shape" % s] = fv((rf * 6 + fill) * 3 + qbin((v["s%d_slope" % s] + 1) / 2, 3), 144)
+        rf = qbin(r / (r + f), 5)
+        fill = qbin(math.log((r + f) / 0.008) / math.log(2000), 3)
+        v["fg%d_shape" % s] = fv((rf * 3 + fill) * 9 + qbin((v["s%d_slope" % s] + 1) / 2, 9), 135)
         v["fg%d_phase" % s] = fv(1 + int(round(((phase * s) % 1) * 31)), 33) if live else 0
         v["fg%d_leds" % s] = ([1, 0, 2, 3][s - 1] / 3) if live else 0
     for d, dest in enumerate(gen_params.DESTS):
@@ -165,7 +166,7 @@ def compute_riple(v):
         r, f = ad_panel(v["%s_attack" % tag]), ad_panel(v["%s_decay" % tag])
         rf = qbin(r / (r + f), 5)
         fill = qbin(math.log((r + f) / 0.008) / math.log(2000), 3)
-        v["%s_shape" % tag] = ((rf * 3 + fill) * 3 + qbin((v["%s_slope" % tag] + 1) / 2, 3)) / 44
+        v["%s_shape" % tag] = ((rf * 3 + fill) * 7 + qbin((v["%s_slope" % tag] + 1) / 2, 7)) / 104
 
 
 def grn_atten(x):
@@ -229,7 +230,7 @@ def display_text(key, v):
         return "Stock"
     if key == "pal_where":
         return "BUILT INTO MATES"
-    if key == "pal_slots":
+    if key == "pal_nslots":
         return "24"
     if key == "pal_tables":
         return "4"
@@ -320,7 +321,7 @@ def img(name):
 
 
 def handle_key(h):
-    if h.startswith("Local/"):
+    if h.startswith("Local/") or h == "CurrentSubTab":
         return h            # a UI-only value: kept in v under its handle (0 unless given)
     return PARAMS[int(h.split()[-1])][0]
 

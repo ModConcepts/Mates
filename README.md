@@ -10,12 +10,29 @@ Mates — a Eurorack-inspired instrument for the MPC and a love-letter to Mutabl
 - ROUTING: a modulation matrix for the four function generators (FG's second page) and the Turing machine (TURING's second page); almost every parameter is a destination.
 - FG: four function generators inspired by Make Noise Maths, each with its own destination.
 - TURING: Marbles' random sequencer adapted for the MPC, playing up to three voices or modulating anything: a generative dream.
-- SIGNS: eight phase-shifted sine LFOs, free or locked to the MPC's tempo, each sent anywhere.
+- LFO: eight phase-shifted LFO lanes (sine to square, spread apart), free or locked to the MPC's tempo, each sent anywhere.
 - 48 factory presets, deep and Detroit-leaning: basslines, chord progressions, dub chords, drones and grooves.
 
 Includes open-source DSP code by Émilie Gillet (Mutable Instruments), used under the MIT licence. Free and open source (MIT). Mates is an independent project, not affiliated with or endorsed by Mutable Instruments, Make Noise or Akai Professional. Rubato Audio have given Mates their OK: thank you for the support.
 
 The source is at [github.com/ModConcepts/Mates](https://github.com/ModConcepts/Mates). Mates is free and open source, and stays that way. If it earns a place in your beats, you can support ModConcepts with a tip on **[Ko-fi](https://ko-fi.com/E2O82BZ5D8)**: it keeps the updates coming.
+
+## What's new in 1.5.0
+
+- **MIDI out to other tracks**: Mates opens a MIDI port, **Mates MIDI**, that any MPC track can take as its input (Preferences > MIDI, turn Track on for it). TURING's notes come out on channels 1-3 (t1, t2, t3, in Note mode), so it can play another synth, a MIDI track or a CV track; LFO lanes 1-8 come out as CC 20-27, FG 1-4 as CC 28-31 and Turing X1-X3 as CC 32-34, on channel 1. If the Mates track itself listens to All inputs, Mates ignores its own notes coming back.
+- **SIGNS is now LFO**, with **SHAPE** (sine > triangle > saw > square) and **SPREAD** (lanes together, up to an eighth of a cycle apart) on Q-Link bank 1 beside RATE and DEPTH. The scope draws the lanes as they are, with a line showing where they are now. LANE and LANE AMT are small touch knobs under them.
+- **MPE from the MPC Live III pads** (and any MPE controller): each note bends, presses and slides on its own. Turn MPE on from the new **EXPRESSION** page (press MOSC until its third page) or the MPC's MPE badge. **PRESS TO** and **SLIDE TO** (both Off to start) send pressure and slide to Timbre, Morph, Harmonics, Twist, LPG Colour, LPG Decay or the filter Cutoff, each with its own amount. **MPE SETTINGS** opens the zone, channel and bend-range page. Without MPE, poly and channel aftertouch and CC74 drive the same routing.
+- **XY touch pad** on the EXPRESSION page: Timbre across, Morph up and down.
+- **Live modulation rings**: an orange ring round every knob shows where the FGs, LFO, TURING and your pads are pushing it right now.
+- **Header**: an MPE lamp and an output meter with a clip light on every page.
+- **Moving pictures**: the drone shows a slow animation, and GRAIN's freeze animates.
+- **Shapes follow SLOPE smoothly** on the FG page and on FLTR's FG A and VCA: the picture bends step by step from LOG (left) through linear (middle) to EXP (right), as the sound does.
+- **LFO lane meters**: every destination card has a small meter of its lane.
+- **Sounds tile and Track Edit icon** for the MPC browser.
+- **Bigger touch targets** on buttons that had captions over them.
+- **Fix**: a GRAIN setting could divide by zero in the delay and crash the plugin.
+
+Projects saved with 1.3 open as they were: pressure and slide start Off, MPE starts off, and the LFO starts as sines an eighth of a cycle apart, as SIGNS was.
 
 ## What's new in 1.3.2
 

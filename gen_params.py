@@ -259,7 +259,9 @@ PARAMS += [
     ("rpl_res", "Fltr Res", "float", (0, 1, 0.0)),
     ("rpl_drive", "Fltr Drive", "float", (0, 1, 0.0)),
     ("rpl_mix", "Fltr Mix", "float", (0, 1, 1.0)),
-    ("rpl_fm", "Unused (Fltr FM)", "depth", 0.0),     # 1.0.1: FM left the page (FG A has a depth); read once to migrate
+    # 1.0.1: FM left the page (FG A has a depth; a pre-1.0.1 project's FM is read once to migrate).
+    # 1.5: the key carries LFO's SHAPE (sine > triangle > saw > square), a free index below 256
+    ("rpl_fm", "LFO Shape", "float", (0, 1, 0.0)),
     ("rpl_key", "Fltr Key Track", "float", (0, 2, 0.0)),   # 0..2 = 0..100%, so the old Off / 50% / 100% load as they were
 ]
 # FG B is the VCA after the filter since 1.0.1: its depth is the VCA depth (0 open; negative ducks)
@@ -351,23 +353,40 @@ for n, default in enumerate(["MOSC Harmonics", "MOSC Timbre", "MOSC Morph", "MOS
 #   SIGNS: 8 phase-shifted sines, one rate and one depth, each lane to any ROUTE destination.
 OPTS["ssync"] = ["Free", "MPC"]
 SIGNS_PARAMS = [
-    ("signs_rate", "Signs Rate", "float", (0, 1, 0.515)),     # 0.01 Hz * 2000^v: 0.5 Hz
-    ("signs_depth", "Signs Depth", "float", (0, 1, 0.5)),
-    ("signs_sync", "Signs Sync", "opt", "ssync", "Free"),
+    ("signs_rate", "LFO Rate", "float", (0, 1, 0.515)),     # 0.01 Hz * 2000^v: 0.5 Hz
+    ("signs_depth", "LFO Depth", "float", (0, 1, 0.5)),
+    ("signs_sync", "LFO Sync", "opt", "ssync", "Free"),
 ] + [("lane%d_dest" % n, "Lane %d Dest" % n, "opt", "rtarget", "Off") for n in range(1, 9)] + [
     ("lane%d_amt" % n, "Lane %d Amt" % n, "float", (-1, 1, 1.0)) for n in range(1, 9)] + [
     ("lane_sel", "Lane", "int", (1, 8, 1, "")),
     ("lane_amt", "Lane Amt", "float", (-1, 1, 1.0)),
-    ("signs_random", "Signs Random", "opt", "onoff", "Off"),
+    ("signs_random", "LFO Random", "opt", "onoff", "Off"),
 ]
 # FG1-FG4 RETRIG: a looping generator restarts its cycle on each note (Off: it runs on).
 SIGNS_PARAMS += [("s%d_retrig" % n, "FG%d Retrig" % n, "opt", "onoff", "Off") for n in range(1, 5)]
 # 1.2: RANDOM deals only the first N lanes (as Friends 1.3.7); the rest keep theirs
-SIGNS_PARAMS += [("signs_rand_n", "Signs Rand Lanes", "int", (1, 8, 8, ""))]
-SIGNS_PARAMS += [("spare%d" % n, "Unused %d" % n, "disp", 0.0, "live") for n in range(6, 11)]
+SIGNS_PARAMS += [("signs_rand_n", "LFO Rand Lanes", "int", (1, 8, 8, ""))]
+# 1.4: MPE. The five spare keys below 256 (the MPC's screen sets only parameters below 256) carry
+# Mates' own expression settings: where a note's pressure (MPE Press, or the pads' aftertouch)
+# and its slide (MPE Slide, CC 74) go, and how far. The keys stay spare6..spare10 (params.lock);
+# a project saved before 1.4 loads 0 into them: Press and Slide Off, so it plays as it did.
+# spare10 mirrors the SDK's MPE On (which sits past 255, appended by enableMpe in Mates.cpp).
+OPTS["xdest"] = ["Off", "Timbre", "Morph", "Harmonics", "Twist", "LPG Colour", "LPG Decay", "Cutoff"]
+SIGNS_PARAMS += [
+    ("spare6", "Press To", "opt", "xdest", "Off"),
+    ("spare7", "Press Amount", "float", (-1, 1, 0.5)),
+    ("spare8", "Slide To", "opt", "xdest", "Off"),
+    ("spare9", "Slide Amount", "float", (-1, 1, 0.5)),
+    ("spare10", "MPE", "opt", "onoff", "Off"),
+]
 assert len(SIGNS_PARAMS) == MAX_SLOTS
 PARAMS += SIGNS_PARAMS
-PAL_DISPLAY = ["pal_slots", "pal_tables", "pal_source"]
+# 1.5: pal_slots (index 255, below 256 so the screen can set it) carries LFO's SPREAD: how far
+# apart the eight lanes are, 0 (together) to 100% (an eighth of a cycle each, as before 1.5).
+# A project saved before 1.5 gets 100% on load (Mates.cpp, "LF1"). The slot count it showed
+# moved to pal_nslots, at the end.
+PARAMS.append(("pal_slots", "LFO Spread", "float", (0, 1, 1.0)))
+PAL_DISPLAY = ["pal_tables", "pal_source"]
 for key in PAL_DISPLAY:
     PARAMS.append((key, "View " + key.replace("_", " ").title(), "disp", 0.0, "live"))
 
@@ -396,6 +415,26 @@ for key in MRB_LANE_DISPLAY:
 SLOT_ENG_DISPLAY = ["slot%d_eng" % n for n in range(1, MAX_SLOTS + 1)]
 for key in SLOT_ENG_DISPLAY:
     PARAMS.append((key, "View Slot %s Engine" % key[4:-4], "disp", 0.0, "live"))
+
+
+# ---- 1.4: live displays, all written by Mates.cpp.
+# A ring of light round every knob a modulator can move (ROUTE's targets, and the MPE ones):
+# the value it is playing at now, 0 while nothing moves it.
+RING_KEYS = [k for k, _ in ROUTE_TARGETS if k not in ("coarse", "model", "mrb_range")]
+# MPE: each voice's pressure, slide and bend, and the output level (the meter in the header).
+EXPR_DISPLAY = (["ring_" + k for k in RING_KEYS]
+                + ["v%d_press" % n for n in range(1, 5)] + ["v%d_slide" % n for n in range(1, 5)]
+                + ["v%d_bend" % n for n in range(1, 5)] + ["out_level", "mpe_state"]
+                # SIGNS: the eight lanes scrolling past (frame 0: too fast to follow, the still
+                # picture), and each lane's value now, for its destination card
+                + ["signs_scope"] + ["sg_lane%d" % n for n in range(1, 9)]
+                # 1.5: the build's slot count (was pal_slots), and the LFO's lanes as drawn (SHAPE x SPREAD)
+                + ["pal_nslots", "signs_wave"])
+# Room for later displays: new parameters must come before the SDK's MPE parameters, which
+# enableMpe() appends after the last of these.
+EXPR_DISPLAY += ["spare_d%d" % n for n in range(1, 97 - len(EXPR_DISPLAY) + 1)]
+for key in EXPR_DISPLAY:
+    PARAMS.append((key, "View " + key.replace("_", " ").title(), "disp", 0.0, "live"))
 
 
 def json_param(p):
@@ -973,6 +1012,9 @@ def main():
     lines.append("enum { ROUTE_TARGET_N = %d };" % (len(ROUTE_TARGETS) + 1))
     lines.append("static const int ROUTE_TARGET[ROUTE_TARGET_N] = {-1, %s};" % ", ".join(
         "P_" + k.upper() for k, _ in ROUTE_TARGETS))
+    lines.append("/* 1.4: the knobs with a live ring, in the order of their ring_<key> displays. */")
+    lines.append("enum { RING_COUNT = %d };" % len(RING_KEYS))
+    lines.append("static const int RING_PARAM[RING_COUNT] = {%s};" % ", ".join("P_" + k.upper() for k in RING_KEYS))
     lines.append("enum { PRESET_COUNT = %d };" % len(PRESETS))
     lines.append("static const char *const PRESET_NAME[PRESET_COUNT] = {%s};" % ", ".join(cstr(n) for n, _ in PRESETS))
     lines.append("/* One row per preset, one value per parameter, in the engine's units. */")

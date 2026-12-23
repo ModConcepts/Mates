@@ -56,6 +56,8 @@ OPTS = {p[0]: gen_params.OPTS[p[3]] for p in gen_params.PARAMS if p[2] == "opt"}
 RV_POS, RV_BRI, RV_DAMP = 6, 4, 3
 RS_ST, RS_POS, RS_BRI = 3, 5, 4
 SH_RF, SH_FILL, SH_SL = 5, 3, 3
+FG_SL = 9   # the FG page's slope steps (mates_core.h FG_SL)
+RPL_SL = 7  # FLTR's FG A / VCA pictures (mates_core.h RPL_SL; 7 keeps the strip under 9000 px)
 PH_N, RG_N, OUT_N = 33, 9, 34
 MAX_STRIP_H = 12288  # tallest film strip the MPC draws reliably
 
@@ -280,11 +282,11 @@ def bank_vis(b):
 
 
 def banks_vis(lo, hi):
-    """While the build has lo..hi banks (pal_slots: banks / 4). One count is an IndexedEnabling:
+    """While the build has lo..hi banks (pal_nslots: banks / 4). One count is an IndexedEnabling:
     the MPC shows nothing for a RangedEnabling whose min and max are the same."""
     if lo == hi:
-        return ["IndexedEnabling/%d/5/%s" % (lo, P("pal_slots"))]
-    return ["RangedEnabling/%d/%d/5/%s" % (lo, hi, P("pal_slots"))]
+        return ["IndexedEnabling/%d/5/%s" % (lo, P("pal_nslots"))]
+    return ["RangedEnabling/%d/%d/5/%s" % (lo, hi, P("pal_nslots"))]
 
 
 def engine_vis(e):
@@ -717,7 +719,7 @@ def palette_build_box(skin):
                       "pal_state"))
     comps.append(value_label(skin, 768, 102, 470, 34, "pal_name", 22, A.CREAM, "left verticallyCentred"))
     comps.append(value_label(skin, 770, 138, 470, 18, "pal_where", 10, A.INK_FAINT_HEX, "left verticallyCentred"))
-    comps.append(value_label(skin, 770, 170, 34, 26, "pal_slots", 18, "#57D98A", "left verticallyCentred"))
+    comps.append(value_label(skin, 770, 170, 34, 26, "pal_nslots", 18, "#57D98A", "left verticallyCentred"))
     comps.append(value_label(skin, 874, 170, 34, 26, "pal_tables", 18, "#57D98A", "left verticallyCentred"))
     comps.append(value_label(skin, 1010, 170, 230, 26, "pal_source", 11, A.INK_DIM_HEX, "left verticallyCentred"))
     comps.append(image_entry(skin.image("pal_builds.png", builds_chip(230, 34)), 770, 226, 230, 34))
@@ -1829,6 +1831,7 @@ def qlinks():
     mset = qlink_row_map([["decay", "colour", "aux_mix", "level"],
                           ["env_pitch", "env_timbre", "env_morph", "fine"],
                           ["chord_table", None, None, None]])
+    expr = qlink_row_map([["spare7", "spare9", "timbre", "morph"]])   # 1.4: EXPRESSION
     fg = qlink_column_map([["s%d_attack" % n, "s%d_decay" % n, "s%d_slope" % n, "fg%d_%s" % (n, DESTS[n])] for n in range(1, 5)])
     route = qlink_column_map([["fg%d_%s" % (n, d) for n in range(1, 5)] for d in DESTS[1:]])
     route_x = qlink_row_map([[d for _, _, d in gen_params.XSLOT_KEYS]])
@@ -1841,7 +1844,7 @@ def qlinks():
     grain = qlink_row_map([["grn_time", "grn_size", "grn_shape", "grn_pitch"],
                            ["grn_time_rnd", "grn_size_rnd", "grn_shape_rnd", "grn_pitch_rnd"],
                            ["grn_density", "grn_feedback", "grn_mix", "spring"]])
-    signs = qlink_row_map([["signs_rate", "signs_depth", "lane_sel", "lane_amt"],
+    signs = qlink_row_map([["signs_rate", "signs_depth", "rpl_fm", "pal_slots"],
                            ["lane%d_dest" % n for n in range(1, 5)], ["lane%d_dest" % n for n in range(5, 9)]])
     program = ["model", "harmonics", "timbre", "morph", "twist", "coarse", "grn_mix", "spring",
                "s1_attack", "s2_attack", "s3_attack", "s4_attack", "s1_decay", "s2_decay", "s3_decay", "s4_decay"]
@@ -1851,6 +1854,7 @@ def qlinks():
         "Screen Mode Q-Links": {"version": 4, "map": [
             {"Tab": 1, "SubTab": 1, "Bank Direction": "RowTopDown", "Q-Links": mosc},
             {"Tab": 1, "SubTab": 2, "Bank Direction": "RowTopDown", "Q-Links": mset},
+            {"Tab": 1, "SubTab": 3, "Bank Direction": "RowTopDown", "Q-Links": expr},
             {"Tab": 2, "SubTab": 1, "Bank Direction": "RowTopDown", "Q-Links": riple},
             {"Tab": 3, "SubTab": 1, "Bank Direction": "RowTopDown", "Q-Links": grain},
             {"Tab": 4, "SubTab": 1, "Bank Direction": "RowTopDown", "Q-Links": mrbles},
@@ -1872,6 +1876,7 @@ def main():
     print("MOSC ...", flush=True)
     build_mosc(skin)
     build_mosc_set(skin)
+    build_expr(skin)   # 1.4: MOSC's third page, EXPRESSION
     print("FLTR ...", flush=True)
     build_riple(skin)
     print("GRAIN ...", flush=True)

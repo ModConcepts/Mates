@@ -17,6 +17,8 @@
 #define TEST 1
 
 #include "mpc_plugin.h"
+#include "dsp/mpe.h"
+#include "midi_port.h"   // 1.5: MIDI out to MPC tracks (TURING notes, LFO, FG and Turing X as CCs)
 
 #include <cctype>
 #include <cmath>
@@ -108,6 +110,12 @@ public:
             }
         }
         if (numParams() != P_COUNT) mpc::log("Mates: parameter count mismatch");
+        // 1.4: MPE, last of all (its parameters are appended after Mates' own; Mates' later
+        // parameters go in the room left in gen_params.py's EXPR_DISPLAY, before these).
+        // Destinations are Mates' own (Press To / Slide To, below parameter 256, where the
+        // MPC's screen can set them), so the SDK's Press and Slide are plain on/off switches.
+        enableMpe(mpc::MpeOptions());
+        midi_.open("Mates MIDI", "MIDI Out");
 
         for (int k = 0; k < PRESET_COUNT; ++k)
         {
@@ -132,7 +140,7 @@ public:
         if (core_ != nullptr) writeDisplays(true, false);
     }
 
-    ~Mates() override { tings::destroy(core_); }
+    ~Mates() override { midiAllOff(); tings::destroy(core_); }
 
     // Called on resume and after a project, preset or program load: silence, no held
     // notes, modulators at rest, every value at its loaded setting.
@@ -140,6 +148,7 @@ public:
     {
         if (core_ == nullptr) return;
         migrateRouting();
+        midiAllOff();
         for (int i = 0; i < P_COUNT; ++i)
             if (!tings::is_display_param(i)) tings::store_param(core_, i, get(i));
         tings::reset(core_);
@@ -147,6 +156,7 @@ public:
         polyWait_ = kPolyWait;
         for (int s = 0; s < 4; ++s) eorHold_[s] = eocHold_[s] = 0;
         dispWait_ = 0;
+        mpeSeen_ = -1;
         writeDisplays(true, false);
     }
 
@@ -243,7 +253,8 @@ public:
         // "FL2": saved with FG B as the VCA and without FLTR's FM (1.0.1)
         // "TR2": TURING's Range in single octaves, 1-10 (1.0.1; before it was 2, 5 or 10)
         // "CK2": FG Clock as nine buttons (1.2; before it was a knob, x16 to /16)
-        const std::string blob = std::string("MPAL1") + '\0' + c->name + '\0' + file + '\0' + "TX1" + '\0' + "FL2" + '\0' + "TR2" + '\0' + "CK2" + '\0';
+        // "LF1": LFO Shape and Spread in rpl_fm and pal_slots (1.5; before, a display and an old FM depth)
+        const std::string blob = std::string("MPAL1") + '\0' + c->name + '\0' + file + '\0' + "TX1" + '\0' + "FL2" + '\0' + "TR2" + '\0' + "CK2" + '\0' + "LF1" + '\0';
         out.insert(out.end(), blob.begin(), blob.end());
     }
 
@@ -265,6 +276,18 @@ public:
         for (size_t i = 0; i + 4 <= size; ++i)
             if (std::memcmp(data + i, "FL2", 4) == 0) { fl2 = true; break; }
         if (!fl2) migrateFilter();
+        // Before 1.5 the keys that carry LFO Shape and Spread held other things: start the LFO as it
+        // was (sines, an eighth of a cycle apart)
+        bool lf1 = false;
+        for (size_t i = 0; i + 4 <= size; ++i)
+            if (std::memcmp(data + i, "LF1", 4) == 0) { lf1 = true; break; }
+        if (!lf1)
+        {
+            set(P_RPL_FM, 0.f);
+            notifyHostParameterChanged(P_RPL_FM);
+            set(P_PAL_SLOTS, 1.f);
+            notifyHostParameterChanged(P_PAL_SLOTS);
+        }
         bool tr2 = false;
         for (size_t i = 0; i + 4 <= size; ++i)
             if (std::memcmp(data + i, "TR2", 4) == 0) { tr2 = true; break; }
@@ -337,6 +360,7 @@ public:
 
     bool formatValue(int index, float v, std::string& out) override
     {
+        if (index < 0 || index >= P_COUNT) return false;   // the SDK's MPE parameters name themselves
         if (formatPalette(index, out)) return true;
         char buf[32];
         if (index == P_COARSE)
@@ -399,6 +423,7 @@ public:
         const float* inR = (ctx.inputs != nullptr && ctx.numInputs > 1) ? ctx.inputs[1] : nullptr;
 
         pushParams(frames);
+        syncMpe();
 
         // Song position and tempo for the synced generators, when the host gives both.
         const mpc::Transport& tr = ctx.transport;
@@ -416,6 +441,17 @@ public:
             pos = end;
         }
         while (k < ctx.numMidiEvents) sendMidiToCore(ctx.midi[k++]);
+        midiOut(frames);
+
+        // The header's output meter: the block's peak, falling ~20 dB a second.
+        {
+            float pk = 0.0f;
+            for (int i = 0; i < frames; ++i)
+                pk = std::max(pk, std::max(std::fabs(outL[i]), std::fabs(outR[i])));
+            outPeak_ = std::max(pk, outPeak_ * std::pow(0.1f, (float)frames / 44100.0f));
+            if (pk >= 0.98f) clipHold_ = 22050;
+            else if (clipHold_ > 0) clipHold_ -= frames;
+        }
 
         // EOR / EOC lights: latch every event so a short cycle still shows on screen.
         for (int s = 0; s < 4; ++s)
@@ -450,7 +486,74 @@ private:
     // An EOR / EOC light stays on 150 ms after its event.
     static const int kLedHold = 6615;
 
-    void sendMidiToCore(const mpc::MidiEvent& e) { tings::midi(core_, e.data, e.size); }
+    void sendMidiToCore(const mpc::MidiEvent& e)
+    {
+        if (midiEcho(e)) return;   // our own port, handed back by the MPC
+        tings::midi(core_, e.data, e.size);
+    }
+
+    // ---- 1.5 MIDI out (as Friends MIDI Test). The MPC ignores a plugin's VST MIDI out, so Mates
+    // opens its own port, "Mates MIDI", which MPC tracks (MIDI, CV, plugin) can take as input:
+    //   TURING t1, t2, t3 notes (Note mode) on channels 1, 2, 3
+    //   LFO lanes 1-8 as CC 20-27, FG 1-4 as CC 28-31, Turing X1-X3 as CC 32-34, all on channel 1
+    MidiPort midi_;
+    int mNote_[3] = {-1, -1, -1};
+    int mCc_[15] = {-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1};
+    int mCcWait_ = 0;
+    // If this track's MIDI input is All, the MPC hands the port's notes straight back as key presses;
+    // in TURING's Note mode each would become the next root, and the melody would climb to the top.
+    // Drop a note that matches one sent on its channel in the last 0.3 s, and our own CCs.
+    long long mClock_ = 0, mOnAt_[3][128] = {}, mOffAt_[3][128] = {};
+    bool midiEcho(const mpc::MidiEvent& e) const
+    {
+        if (!midi_.ok() || e.size < 2) return false;
+        const int st = e.data[0] & 0xF0, ch = e.data[0] & 0x0F;
+        if (st == 0xB0) return ch == 0 && e.data[1] >= 20 && e.data[1] <= 34;
+        if ((st != 0x90 && st != 0x80) || ch > 2 || e.size < 3) return false;
+        const bool on = st == 0x90 && e.data[2] > 0;
+        const long long at = on ? mOnAt_[ch][e.data[1] & 127] : mOffAt_[ch][e.data[1] & 127];
+        return at > 0 && mClock_ - at < (long long)(44100 * 0.3);
+    }
+    void midiOut(int frames)
+    {
+        mClock_ += frames;
+        if (!midi_.ok()) { core_->mout_n = 0; return; }
+        for (int i = 0; i < core_->mout_n; ++i)
+        {
+            const int on = core_->mout[i][0], ch = core_->mout[i][1], n = core_->mout[i][2] & 127;
+            if (ch > 2) continue;
+            if (on)
+            {
+                if (mNote_[ch] >= 0) { midi_.noteOff(ch, mNote_[ch]); mOffAt_[ch][mNote_[ch]] = mClock_; }
+                midi_.noteOn(ch, n, 100);
+                mOnAt_[ch][n] = mClock_;
+                mNote_[ch] = n;
+            }
+            else if (mNote_[ch] == n)
+            {
+                midi_.noteOff(ch, n);
+                mOffAt_[ch][n] = mClock_;
+                mNote_[ch] = -1;
+            }
+        }
+        core_->mout_n = 0;
+        if ((mCcWait_ -= frames) > 0) return;
+        mCcWait_ = (int)(44100 * 0.004f);   // at most 250 updates a second each, and only on a change
+        for (int k = 0; k < 15; ++k)
+        {
+            float v;
+            if (k < 8) v = tings::lfo_wave((float)std::fmod(tings::lfo_lane_phase(core_, k), 1.0), core_->p[P_RPL_FM]) * 0.5f + 0.5f;
+            else if (k < 12) v = (float)core_->mod[k - 8].ad_y;
+            else v = core_->mrb_x[k - 12] * 0.5f + 0.5f;
+            const int c = std::max(0, std::min(127, (int)std::lround(v * 127.0f)));
+            if (c != mCc_[k]) { midi_.cc(0, 20 + k, c); mCc_[k] = c; }
+        }
+    }
+    void midiAllOff()
+    {
+        for (int ch = 0; ch < 3; ++ch)
+            if (mNote_[ch] >= 0) { midi_.noteOff(ch, mNote_[ch]); mOffAt_[ch][mNote_[ch]] = mClock_; mNote_[ch] = -1; }
+    }
 
     void pushParams(int frames)
     {
@@ -494,6 +597,112 @@ private:
         setDisplay(P_RPB_SHAPE, tings::display_shape(core_, P_RPB_ATTACK, P_RPB_DECAY, P_RPB_SLOPE), force);
         setDisplay(P_GRN_CLOUD, tings::display_grn_cloud(core_), force);
         setDisplay(P_GRN_STRIP, tings::display_grn_strip(core_), force);
+        writeLiveDisplays(force, live);
+    }
+
+    // ---- 1.4: the live displays.
+    // Rings: round every knob a modulator can move, a light at the value it plays now (the knob
+    // shows where it is set). Frame 0 (no light) while nothing moves it. RING_N frames: 0 off,
+    // 1..RING_N-1 the knob's travel. Layout shared with design/build_skin.py (RING_N).
+    static constexpr int kRingN = 49;
+    // MPE / expression: each voice's pressure, slide and bend (0 while the voice is silent),
+    // the output meter (OUT_N frames), and MPE's state for the header (0 off, 1 on).
+    static constexpr int kMeterN = 25;
+    static constexpr int kVoiceN = 33;
+    void writeLiveDisplays(bool force, bool live)
+    {
+        const tings::Voice* lastV = (core_->x_last >= 0 && core_->x_last < 4) ? &core_->voice[core_->x_last] : nullptr;
+        const bool lastOn = lastV != nullptr && (lastV->held || lastV->alive);
+        for (int r = 0; r < RING_COUNT; ++r)
+        {
+            const int i = RING_PARAM[r];
+            const tings_pdef_t& d = PDEF[i];
+            float v = core_->p[i];          // the value the engine plays: knob + ROUTE's modulation
+            float xm = 0.0f;                // + the last voice's expression, for the MOSC knobs it moves
+            if (lastOn)
+            {
+                if (i == P_TIMBRE) xm = tings::voice_expr(core_, lastV, tings::XD_TIMBRE);
+                else if (i == P_MORPH) xm = tings::voice_expr(core_, lastV, tings::XD_MORPH);
+                else if (i == P_HARMONICS) xm = tings::voice_expr(core_, lastV, tings::XD_HARMONICS);
+                else if (i == P_TWIST) xm = tings::voice_expr(core_, lastV, tings::XD_TWIST);
+                else if (i == P_COLOUR) xm = tings::voice_expr(core_, lastV, tings::XD_COLOUR);
+                else if (i == P_DECAY) xm = tings::voice_expr(core_, lastV, tings::XD_DECAY);
+                else if (i == P_RPL_FREQ) xm = core_->x_cut / 9.9658f;
+            }
+            v += xm * (d.max - d.min);
+            const float knob = get(i);
+            int frame = 0;
+            if (live && std::fabs(v - knob) > 0.004f * (d.max - d.min))
+            {
+                const float n = (std::min(std::max(v, d.min), d.max) - d.min) / (d.max - d.min);
+                frame = 1 + (int)std::lround(n * (kRingN - 2));
+            }
+            setDisplay(P_RING_HARMONICS + r, (float)frame / (float)(kRingN - 1), force);
+        }
+        for (int vi = 0; vi < 4; ++vi)
+        {
+            const tings::Voice& v = core_->voice[vi];
+            const bool on = live && vi < tings::poly_voices(core_) && (v.held || v.alive);
+            const int pf = on ? 1 + (int)std::lround(std::min(std::max(v.x_press, 0.0f), 1.0f) * (kVoiceN - 2)) : 0;
+            const int sf = on ? 1 + (int)std::lround(std::min(std::max(v.x_slide, 0.0f), 1.0f) * (kVoiceN - 2)) : 0;
+            const float br = std::max(1.0f, core_->mpe_bend_range);
+            const float bn = std::min(std::max(v.x_bend / br, -1.0f), 1.0f);
+            const int bf = on ? 1 + (int)std::lround((bn + 1.0f) * 0.5f * (kVoiceN - 2)) : 0;
+            setDisplay(P_V1_PRESS + vi, (float)pf / (float)(kVoiceN - 1), force);
+            setDisplay(P_V1_SLIDE + vi, (float)sf / (float)(kVoiceN - 1), force);
+            setDisplay(P_V1_BEND + vi, (float)bf / (float)(kVoiceN - 1), force);
+        }
+        // The meter: 24 segments over -48..0 dBFS (2 dB each), the last one red while clipping.
+        int mf = 0;
+        if (live && outPeak_ > 0.004f)
+        {
+            const float db = 20.0f * std::log10(outPeak_);
+            mf = std::min(kMeterN - 2, std::max(1, (int)std::lround((db + 48.0f) / 2.0f)));
+            if (clipHold_ > 0) mf = kMeterN - 1;
+        }
+        setDisplay(P_OUT_LEVEL, (float)mf / (float)(kMeterN - 1), force);
+        setDisplay(P_MPE_STATE, mpe().enabled ? 1.0f : 0.0f, force);
+        // SIGNS: the scrolling scope, and each lane's value now on its destination card.
+        setDisplay(P_SIGNS_WAVE, tings::display_signs_wave(core_), force);
+        setDisplay(P_SIGNS_SCOPE, live ? tings::display_signs_scope(core_) : 0.0f, force);
+        for (int l = 0; l < 8; ++l)
+            setDisplay(P_SG_LANE1 + l, live ? tings::display_sg_lane(core_, l) : 0.0f, force);
+    }
+
+    // MPE: the core takes the SDK's MPE settings each block, and Mates' own MPE switch (spare10,
+    // on its page, below parameter 256) stays in step with the SDK's MPE On (set by the MPC
+    // when the plugin goes on a track, or on the MPE settings page): whichever moved last wins.
+    int mpeSeen_ = -1;
+    void syncMpe()
+    {
+        const mpc::MpeParams& mp = mpeParams();
+        const int mine = getInt(P_SPARE10) != 0 ? 1 : 0;
+        const int sdk = mpe().enabled ? 1 : 0;
+        if (mpeSeen_ < 0)
+        {
+            // a new instance, or one just loaded (reset()): the MPE settings (the MPC's, or the
+            // project's, kept through presets by MPE's Param Lock) win over a preset's switch
+            mpeSeen_ = sdk;
+            if (mine != sdk) { set(P_SPARE10, (float)sdk); notifyHostParameterChanged(P_SPARE10); }
+        }
+        else if (mine != mpeSeen_ && mp.on >= 0)
+        {
+            // the switch on Mates' page moved: pass it on (MPE On's lock follows it, as the MPC's own do)
+            set(mp.on, (float)mine);
+            notifyHostParameterChanged(mp.on);
+            if (mp.lock >= 0) { set(mp.lock, (float)mine); notifyHostParameterChanged(mp.lock); }
+            mpeSeen_ = mine;
+        }
+        else if (sdk != mpeSeen_ || sdk != mine)
+        {
+            set(P_SPARE10, (float)sdk);
+            notifyHostParameterChanged(P_SPARE10);
+            mpeSeen_ = sdk;
+        }
+        const mpc::MpeSettings m = mpe();
+        core_->mpe_on = m.enabled ? 1 : 0;
+        core_->mpe_master = m.masterChannel();
+        core_->mpe_bend_range = (float)m.bendRange;
     }
 
     // MRBLES: a ring of 16 step columns (empty, a held pitch, or a struck pitch on one of
@@ -551,7 +760,7 @@ private:
         const float flip = (float)palFlip_;
         for (int k = 0; k < palette::MAX_SLOTS; ++k)
             setDisplay(P_SLOT1_ENG + k, tings::display_slot_engine(core_, k), force);
-        setDisplay(P_PAL_SLOTS, (pc.n_slots / 8) / 4.0f, force);
+        setDisplay(P_PAL_NSLOTS, (pc.n_slots / 8) / 4.0f, force);
         setDisplay(P_PAL_TABLES, pc.n_tables / 16.0f + flip * 0.001f, force);
         setDisplay(P_PAL_SOURCE, (pc.unknown ? 0.5f : 0.0f) + flip * 0.25f, force);
         const int playing = lib_.PlayingRow();
@@ -600,7 +809,7 @@ private:
             }
             return true;
         }
-        if (index == P_PAL_SLOTS) { std::snprintf(buf, sizeof buf, "%d", pc.n_slots); out = buf; return true; }
+        if (index == P_PAL_NSLOTS) { std::snprintf(buf, sizeof buf, "%d", pc.n_slots); out = buf; return true; }
         if (index == P_PAL_TABLES) { std::snprintf(buf, sizeof buf, "%d", pc.n_tables); out = buf; return true; }
         if (index == P_PAL_SOURCE)
         {
@@ -767,6 +976,8 @@ private:
     int dispWait_ = 0;
     int eorHold_[4] = {};
     int eocHold_[4] = {};
+    float outPeak_ = 0.0f;
+    int clipHold_ = 0;
 };
 
 MPC_PLUGIN_ENTRY(Mates)

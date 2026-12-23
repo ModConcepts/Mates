@@ -12,6 +12,7 @@ from PIL import Image, ImageDraw
 import skin_art as A
 import hw_art as HW
 import mosc2_art as M
+import pages_14 as X       # 1.4: EXPRESSION, live rings, the header's meter, drag-the-curve, animations
 
 B = None          # build_skin, set by install()
 S = A.S
@@ -40,11 +41,13 @@ def install(b):
             on_file, on_img = on_file.replace(".png", "_lt.png"), HW.darken_on_chip(on_img)
         return _toggle(skin, on_file, on_img, off_file, off_img, x, y, param)
     b.button, b.toggle = button, toggle
+    X.install(b, __import__(__name__))
     b.mosc_background = mosc_bg
     b.route_background = route_bg
     b.route_x_background = route_x_bg
     return dict(mosc=build_mosc, mosc_set=build_mosc_set, riple=build_riple, grain=build_grain,
-                mrbles=build_mrbles, route_x=build_route_x, fg=build_fg, route=build_route, signs=build_signs)
+                mrbles=build_mrbles, route_x=build_route_x, fg=build_fg, route=build_route, signs=build_signs,
+                expr=X.build_expr)
 
 
 # ====================================================================== drawing
@@ -145,7 +148,7 @@ def page_canvas(title, right=None, dots=None, hue=None):
     B.header_mates(img, d)
     tx = 378
     if dots is not None:
-        for i in range(2):
+        for i in range(3 if title.startswith("MOSC") else 2):   # 1.4: MOSC has a third page, EXPRESSION
             cx = 384 + i * 14
             if i == dots:
                 d.ellipse([(cx - 4) * S, 26 * S, (cx + 4) * S, 34 * S], fill=A.INK)
@@ -167,11 +170,14 @@ def tab(skin, name, fn_key, comps, qbounds, sub=0):
     """Every page: TURING's switch in the header (hidden, like the page, under a picker)."""
     hdr = turing_header(skin)
     closed = {("MOSC", 0): B.MPICK_CLOSED, ("FG", 0): B.PICK_CLOSED, ("FG", 1): B.PICK_CLOSED, ("TURING", 1): B.XPICK_CLOSED,
-              ("SIGNS", 0): LPICK_CLOSED}.get((name, sub))
+              ("LFO", 0): LPICK_CLOSED}.get((name, sub))
     if closed:
         for c in hdr:
             c["bounds"]["additionalInvalidatingHandles"].append(closed)
+    comps = X.add_rings(skin, comps)   # 1.4: a ring round every knob a modulator moves, under the knob
     comps += hdr   # last, so no page background (MOSC has one per bank) covers it
+    comps += X.header_live(skin, [closed] if closed else None)   # 1.4: MPE lamp and output meter
+    comps = X.fix_targets(skin, comps)   # 1.4: whole buttons take taps, small ones a larger target
     B.tab(skin, name, fn_key, comps, qbounds, sub=sub)
 
 
@@ -473,7 +479,7 @@ def build_mosc(skin):
     comps.append(B.view(skin, "pal_state.png", A.strip(lambda k: B.state_frame(k, 96, 20), 3, 96, 20), 3,
                         BLD_X + BLD_W - 128, 132, "pal_state"))
     comps.append(vlabel(skin, BLD_X + 30, 150, BLD_W - 60, 30, "pal_name", 17, CREAM, "left verticallyCentred"))
-    comps.append(vlabel(skin, BLD_X + 30, 191, 40, 20, "pal_slots", 13, MGREEN, "left verticallyCentred"))
+    comps.append(vlabel(skin, BLD_X + 30, 191, 40, 20, "pal_nslots", 13, MGREEN, "left verticallyCentred"))
     comps.append(vlabel(skin, BLD_X + 128, 191, 40, 20, "pal_tables", 13, MGREEN, "left verticallyCentred"))
     comps.append(vlabel(skin, BLD_X + BLD_W - 120, 228, 100, 16, "pal_count", 9, DIM, "right verticallyCentred"))
     rw = BLD_W - 36
@@ -620,14 +626,15 @@ def rpl_bg():
     return img
 
 
-def fg_shape_view(skin, file, key, hue, x, y, w, h):
-    ns = B.SH_RF * B.SH_FILL * B.SH_SL
+def fg_shape_view(skin, file, key, hue, x, y, w, h, sl_n=None):
+    sl_n = sl_n or B.SH_SL
+    ns = B.SH_RF * B.SH_FILL * sl_n
 
     def shape(k):
-        sl = k % B.SH_SL
-        fill_i = (k // B.SH_SL) % B.SH_FILL
-        rf = k // (B.SH_SL * B.SH_FILL)
-        return A.fg_shape_frame(w, h, rf / (B.SH_RF - 1), sl / (B.SH_SL - 1) * 2 - 1, hue,
+        sl = k % sl_n
+        fill_i = (k // sl_n) % B.SH_FILL
+        rf = k // (sl_n * B.SH_FILL)
+        return A.fg_shape_frame(w, h, rf / (B.SH_RF - 1), sl / (sl_n - 1) * 2 - 1, hue,
                                 fill=0.06 + 0.94 * fill_i / (B.SH_FILL - 1))
     return B.view(skin, file, A.strip(shape, ns, w, h), ns, x, y, key)
 
@@ -644,7 +651,7 @@ def build_riple(skin):
                    order=RPL_ON_ORDER)
     for x, w, tag, hue in ((FA_X, FA_W, "rpa", A.FGA_HUE), (V_X, V_W, "rpb", A.FGB_HUE)):
         comps.append(fg_shape_view(skin, "%s_shape.png" % tag, "%s_shape" % tag, hue, x + 28, SHAPE_BOX[0] + 6,
-                                   int(w - 56), SHAPE_BOX[1] - 12))
+                                   int(w - 56), SHAPE_BOX[1] - 12, B.RPL_SL))
         for k, (key, bip) in enumerate([("attack", False), ("decay", False), ("slope", True), ("depth", True)]):
             kx, ky = fg_knob_xy(x, k)
             comps += knob(skin, kx, ky, 28, "%s_%s" % (tag, key), hue, bip, 140, 15)
@@ -658,6 +665,8 @@ def build_riple(skin):
         comps.append(B.button(skin, "rpa_d%d_on.png" % i, on, "rpa_d%d_off.png" % i, off, v, n,
                               FA_X + 20 + i * (bw + 6), 522, "rpa_dest"))
     # the VCA's shape: AD, Hold or Drone (rpl_view's values)
+    cw3 = (V_W - 40 - 12) / 3   # 1.4: DRONE breathes while the VCA drones (under its chip)
+    comps.append(X.drone_anim(skin, int(V_X + 20 + 2 * (cw3 + 6) - 8), 514, int(cw3 + 16), 48, A.FGB_HUE))
     comps += chips(skin, "vcash3", "rpl_view", ["AD", "HOLD", "DRONE"], V_X + 20, 522, V_W - 40, 32, A.FGB_HUE, 11)
     q = [(F_X + 6, F_KNOB_Y - 58, F_W - 12, 136), (FA_X + 6, FG_KY[0] - 54, FA_W - 12, 282),
          (V_X + 6, FG_KY[0] - 54, V_W - 12, 282)]
@@ -721,6 +730,7 @@ def build_grain(skin):
     x, w = G_RX + 20, 1238 - G_RX - 20
     hw = (w - 8) / 2
     comps.append(toggle_chip(skin, "grnh_grn_freeze", "FREEZE", x, MOD_Y + 84, int(hw), 32, GH, "grn_freeze", 11))
+    comps.append(X.freeze_anim(skin, x, MOD_Y + 122, int(w - 210), 22, GH))   # 1.4: the frozen buffer shimmers
     comps += chips(skin, "grnh_grn_on", "grn_on", ["BYPASS", "ON"], x + hw + 8, MOD_Y + 84, hw, 32, CREAM, 11)
     for q in range(4):
         comps.append(B.image_entry(skin.image("grn_buf_%d.png" % q, grn_buffer_label(q)), x + w - 200, MOD_Y + 124,
@@ -1021,7 +1031,7 @@ def build_fg(skin):
         x, w = mod_x(4, g)
         n, col = g + 1, A.FG_HUES[g]
         sw, sh = int(w - 48), 50
-        comps.append(fg_shape_view(skin, "fg2_shape_%d.png" % n, "fg%d_shape" % n, col, x + 24, Y + 47, sw, sh))
+        comps.append(fg_shape_view(skin, "fg2_shape_%d.png" % n, "fg%d_shape" % n, col, x + 24, Y + 47, sw, sh, B.FG_SL))
         comps.append(B.view(skin, "fg2_phase_%d.png" % n,
                             A.strip(lambda k, col=col: A.fg_phase_frame(sw, sh, None if k == 0 else (k - 1) / (B.PH_N - 2), col),
                                     B.PH_N, sw, sh), B.PH_N, x + 24, Y + 47, "fg%d_phase" % n))
@@ -1112,7 +1122,8 @@ DS_W = 1258 - DS_X
 SG_DISP = (42, 124, 356, 96)
 SG_SYNC_Y = 236
 SG_KX = (SG_X + 99, SG_X + 297)
-SG_KY = (356, 504)
+SG_KY = (322, 464)
+SG_ROW_Y = 580   # LANE and LANE AMT: touch only (the destination cards pick the lane too)
 LN_CW = (DS_W - 60) / 2
 LN_Y0, LN_DY, LN_H = MOD_Y + 90, 64, 56
 RND_W, RND_H = 420, 122
@@ -1127,21 +1138,22 @@ def lane_xy(i):
 
 
 def signs_bg():
-    img, d = page_canvas("SIGNS", None, None)
-    d = module_bg(img, SG_X, SG_W, "SIGNS", None, SIGNS_C, HW.TH_SILVER, HW.g_wave)
+    img, d = page_canvas("LFO", None, None)
+    d = module_bg(img, SG_X, SG_W, "LFO", None, SIGNS_C, HW.TH_SILVER, HW.g_wave)
     x, y, w, h = SG_DISP
     display_box(d, x, y, w, h)
-    for l in range(8):
-        pts = []
-        for k in range(161):
-            t = k / 160
-            yy = y + h / 2 - (h / 2 - 12) * math.sin(2 * math.pi * (1.5 * t + l / 8))
-            pts.append(((x + 10 + (w - 20) * t) * S, yy * S))
-        d.line(pts, fill=A.hexc(LANE_COLS[l])[:3] + (210,), width=int(1.6 * S), joint="curve")
     text(d, (SG_X + 24, SG_SYNC_Y + 20), "SYNC", 10, FAINT, "ls", 1.5)
     for i, (lab, col, q) in enumerate([("RATE", SIGNS_C, (1, 1)), ("DEPTH", SIGNS_C, (1, 2)),
-                                       ("LANE", CREAM, (1, 3)), ("LANE AMT", CREAM, (1, 4))]):
-        knob_bg(img, SG_KX[i % 2], SG_KY[i // 2], 34, lab, col, q)
+                                       ("SHAPE", SIGNS_C, (1, 3)), ("SPREAD", SIGNS_C, (1, 4))]):
+        knob_bg(img, SG_KX[i % 2], SG_KY[i // 2], 30, lab, col, q)
+    d = ImageDraw.Draw(img)
+    d.line([((SG_X + 20) * S, (SG_ROW_Y - 32) * S), ((SG_X + SG_W - 20) * S, (SG_ROW_Y - 32) * S)],
+           fill=A.hexc("#20242A", 60), width=S)
+    for i, lab in enumerate(["LANE", "LANE AMT"]):
+        kx = SG_X + 10 + i * 190
+        knob_base(img, kx + 48, SG_ROW_Y, 20)
+        d = ImageDraw.Draw(img)
+        text(d, (kx + 88, SG_ROW_Y - 12), lab, 10, DIM, "ls", 1.8)
     d = module_bg(img, DS_X, DS_W, "DESTINATIONS", None, SIGNS_C, HW.TH_SILVER, HW.g_loop)
     for c in range(2):
         x0, _ = lane_xy(c * 4)
@@ -1157,6 +1169,68 @@ def signs_bg():
     DARKS.append((bx0, BOX_Y, bx0 + BOX_W, BOX_Y + BOX_H))
     A.rrect(d, (bx0, BOX_Y, bx0 + BOX_W, BOX_Y + BOX_H), 14, fill=A.hexc(CARD_FILL), outline=A.hexc(SIGNS_C, 120))
     text(d, (bx0 + 14 + RND_W + 20, BOX_Y + 32), "LANES", 10, FAINT, "ls", 1.8, "Bold")
+    return img
+
+
+LF_SH, LF_SP, LF_POS, SG_LANE_N = 9, 5, 32, 33   # mates_core.h display_signs_wave / _scope / display_sg_lane
+
+
+def lfo_wave(ph, sh):
+    """mates_core.h lfo_wave(): sine > triangle > saw > square, all rising through zero at phase 0."""
+    ph -= math.floor(ph)
+    si = math.sin(2 * math.pi * ph)
+    tr = 4 * ph if ph < 0.25 else (2 - 4 * ph if ph < 0.75 else 4 * ph - 4)
+    sw = 2 * ((ph + 0.5) % 1.0) - 1
+    sq = 1.0 if ph < 0.5 else -1.0
+    if sh < 1 / 3:
+        a, b, t = si, tr, sh * 3
+    elif sh < 2 / 3:
+        a, b, t = tr, sw, sh * 3 - 1
+    else:
+        a, b, t = sw, sq, min(1.0, sh * 3 - 2)
+    return a + (b - a) * t
+
+
+def lfo_wave_frame(i):
+    """The eight lanes as they are (SHAPE x SPREAD), one cycle wide, lane 1 bold on top."""
+    x, y, w, h = SG_DISP
+    img = A.canvas(w, h)
+    d = ImageDraw.Draw(img)
+    sh = (i // LF_SP) / (LF_SH - 1)
+    sp = (i % LF_SP) / (LF_SP - 1) / 8
+    for l in reversed(range(8)):
+        pts = []
+        for k in range(241):
+            t = k / 240
+            pts.append(((10 + (w - 20) * t) * S, (h / 2 - (h / 2 - 12) * lfo_wave(t + l * sp, sh)) * S))
+        d.line(pts, fill=A.hexc(LANE_COLS[l])[:3] + ((255,) if l == 0 else (170,)),
+               width=int((2.6 if l == 0 else 1.4) * S), joint="curve")
+    return img
+
+
+def lfo_now_frame(i):
+    """Where lane 1 is in its cycle (frame 0: none, too fast to follow): it crosses each lane at its value now."""
+    x, y, w, h = SG_DISP
+    img = A.canvas(w, h)
+    if i == 0:
+        return img
+    d = ImageDraw.Draw(img)
+    xx = 10 + (w - 20) * (i - 0.5) / LF_POS
+    d.line([(xx * S, 6 * S), (xx * S, (h - 6) * S)], fill=(255, 255, 255, 160), width=int(1.4 * S))
+    d.polygon([((xx - 5) * S, 3 * S), ((xx + 5) * S, 3 * S), (xx * S, 9 * S)], fill=(255, 255, 255, 220))
+    return img
+
+
+def sg_lane_frame(k, col, w=8, h=36):
+    """A lane's value now, -1 at the bottom to +1 at the top, filled from the centre."""
+    img = A.canvas(w, h)
+    d = ImageDraw.Draw(img)
+    A.rrect(d, (0, 0, w, h), 3, fill=A.hexc("#0B0D10"))
+    d.line([(1 * S, h / 2 * S), ((w - 1) * S, h / 2 * S)], fill=(255, 255, 255, 50), width=S)
+    if k:
+        v = (k - 1) / (SG_LANE_N - 2) * 2 - 1
+        yv = h / 2 - v * (h / 2 - 2)
+        A.rrect(d, (1.5, min(yv, h / 2), w - 1.5, max(yv, h / 2)), 1.5, fill=A.hexc(col))
     return img
 
 
@@ -1221,7 +1295,7 @@ def lane_pickers(skin):
         comps.append(B.overlay_backdrop(skin, bgf, inv))
         t = A.canvas(400, 30)
         tw = ImageDraw.Draw(t)
-        text(tw, (4, 15), "SIGNS · LANE %d DESTINATION" % (k + 1), 15, LANE_COLS[k], "lm", 2.5)
+        text(tw, (4, 15), "LFO · LANE %d DESTINATION" % (k + 1), 15, LANE_COLS[k], "lm", 2.5)
         comps.append(B.image_entry(skin.image("lane_pick_title_%d.png" % (k + 1), A.finish(t)), 40, 29, 400, 30, inval=inv))
         c = B.value_label(skin, 450, 30, 560, 28, key, 14, DIM, "left verticallyCentred")
         c["bounds"]["additionalInvalidatingHandles"] += inv
@@ -1245,19 +1319,33 @@ def lane_pickers(skin):
 def build_signs(skin):
     comps = [B.image_entry(B.save_bg(skin, "signs_bg.png", signs_bg()), 0, 0, W, H)]
     first = len(comps)
-    comps += chips(skin, "ssync", "signs_sync", ["FREE", "MPC"], SG_X + 90, SG_SYNC_Y, SG_W - 112, 30, CREAM, 11)
+    x, y, w, h = SG_DISP
+    comps.append(B.view(skin, "lfo_wave.png", A.strip(lfo_wave_frame, LF_SH * LF_SP, w, h), LF_SH * LF_SP, x, y,
+                        "signs_wave"))
+    comps.append(B.view(skin, "lfo_now.png", A.strip(lfo_now_frame, LF_POS + 1, w, h), LF_POS + 1, x, y,
+                        "signs_scope"))
+    comps += chips(skin, "ssync", "signs_sync", ["FREE", "MPC"], SG_X + 90, SG_SYNC_Y, SG_W - 112, 30,
+                   CREAM, 11)
     for i, (key, col, bip) in enumerate([("signs_rate", SIGNS_C, False), ("signs_depth", SIGNS_C, False),
-                                         ("lane_sel", CREAM, False), ("lane_amt", CREAM, True)]):
-        comps += knob(skin, SG_KX[i % 2], SG_KY[i // 2], 34, key, col, bip, 150, 15)
+                                         ("rpl_fm", SIGNS_C, False), ("pal_slots", SIGNS_C, False)]):
+        comps += knob(skin, SG_KX[i % 2], SG_KY[i // 2], 30, key, col, bip, 170, 15)
+    for i, (key, bip) in enumerate([("lane_sel", False), ("lane_amt", True)]):
+        kx = SG_X + 10 + i * 190
+        file, img = strip(skin, 20, CREAM, bip, False, kind_at(key, kx + 48, SG_ROW_Y))
+        comps.append(B.knob(skin, file, img, B.KF, kx + 48, SG_ROW_Y, key))
+        comps.append(vlabel(skin, kx + 88, SG_ROW_Y - 2, 100, 20, key, 14, CREAM, "left verticallyCentred"))
     lw = int(LN_CW)
     for i in range(8):
         lx, ly = lane_xy(i)
         sel = ["IndexedEnabling/%d/8/%s" % (i, B.P("lane_sel"))]
         comps.append(B.image_entry(skin.image("lane_ring_%d.png" % i, lane_ring(lw, LN_H, LANE_COLS[i])), lx, ly, lw, LN_H,
                                    inval=sel))
-        comps.append(vlabel(skin, lx + 48, ly + 6, lw - 90, 16, "lane%d_amt" % (i + 1), 11, DIM, "left verticallyCentred"))
-        comps.append(vlabel(skin, lx + 48, ly + 22, lw - 90, 28, "lane%d_dest" % (i + 1), 17, CREAM,
+        comps.append(vlabel(skin, lx + 48, ly + 6, lw - 122, 16, "lane%d_amt" % (i + 1), 11, DIM, "left verticallyCentred"))
+        comps.append(vlabel(skin, lx + 48, ly + 22, lw - 122, 28, "lane%d_dest" % (i + 1), 17, CREAM,
                                    "left verticallyCentred"))
+        comps.append(B.view(skin, "sg_lane_%d.png" % i,
+                            A.strip(lambda k, c=LANE_COLS[i]: sg_lane_frame(k, c), SG_LANE_N, 8, 36), SG_LANE_N,
+                            lx + lw - 62, ly + 10, "sg_lane%d" % (i + 1)))
         comps.append(lane_button(skin, "lane_box_%d.png" % lw, B.picker_box(lw, LN_H), i + 1, lx, ly))
     bx0 = DS_X + (DS_W - BOX_W) / 2
     comps.append(B.toggle(skin, "srand_on.png", random_button(RND_W, RND_H, True), "srand_off.png",
@@ -1273,6 +1361,6 @@ def build_signs(skin):
     for c in comps[first:]:
         c["bounds"]["additionalInvalidatingHandles"].append(LPICK_CLOSED)
     comps += lane_pickers(skin)
-    q = [(SG_X + 6, SG_KY[0] - 56, SG_W - 12, 300), (DS_X + 12, LN_Y0 - 22, lw + 16, 4 * LN_DY + 8),
+    q = [(SG_X + 6, SG_KY[0] - 58, SG_W - 12, 278), (DS_X + 12, LN_Y0 - 22, lw + 16, 4 * LN_DY + 8),
          (DS_X + 32 + lw, LN_Y0 - 22, lw + 16, 4 * LN_DY + 8)]
-    tab(skin, "SIGNS", 5, comps, q)
+    tab(skin, "LFO", 5, comps, q)

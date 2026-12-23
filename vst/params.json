@@ -211,6 +211,9 @@
         "position_mix",
         "rpa_depth",
         "rpb_depth",
+        "ring_grn_mix",
+        "ring_aux_mix",
+        "ring_rpl_mix",
         "route1_dest",
         "route2_dest",
         "route3_dest",
@@ -2054,11 +2057,10 @@
     },
     {
       "key": "rpl_fm",
-      "name": "Unused (Fltr FM)",
-      "min": -1,
+      "name": "LFO Shape",
+      "min": 0,
       "max": 1,
-      "default": 0.0,
-      "dynamic_display": true
+      "default": 0.0
     },
     {
       "key": "rpl_key",
@@ -2629,21 +2631,21 @@
     },
     {
       "key": "signs_rate",
-      "name": "Signs Rate",
+      "name": "LFO Rate",
       "min": 0,
       "max": 1,
       "default": 0.515
     },
     {
       "key": "signs_depth",
-      "name": "Signs Depth",
+      "name": "LFO Depth",
       "min": 0,
       "max": 1,
       "default": 0.5
     },
     {
       "key": "signs_sync",
-      "name": "Signs Sync",
+      "name": "LFO Sync",
       "options": [
         "Free",
         "MPC"
@@ -3300,7 +3302,7 @@
     },
     {
       "key": "signs_random",
-      "name": "Signs Random",
+      "name": "LFO Random",
       "options": [
         "Off",
         "On"
@@ -3345,7 +3347,7 @@
     },
     {
       "key": "signs_rand_n",
-      "name": "Signs Rand Lanes",
+      "name": "LFO Rand Lanes",
       "min": 1,
       "max": 8,
       "default": 8,
@@ -3354,51 +3356,63 @@
     },
     {
       "key": "spare6",
-      "name": "Unused 6",
-      "min": 0,
-      "max": 1,
-      "default": 0.0,
-      "live": true
+      "name": "Press To",
+      "options": [
+        "Off",
+        "Timbre",
+        "Morph",
+        "Harmonics",
+        "Twist",
+        "LPG Colour",
+        "LPG Decay",
+        "Cutoff"
+      ],
+      "default": "Off"
     },
     {
       "key": "spare7",
-      "name": "Unused 7",
-      "min": 0,
+      "name": "Press Amount",
+      "min": -1,
       "max": 1,
-      "default": 0.0,
-      "live": true
+      "default": 0.5
     },
     {
       "key": "spare8",
-      "name": "Unused 8",
-      "min": 0,
-      "max": 1,
-      "default": 0.0,
-      "live": true
+      "name": "Slide To",
+      "options": [
+        "Off",
+        "Timbre",
+        "Morph",
+        "Harmonics",
+        "Twist",
+        "LPG Colour",
+        "LPG Decay",
+        "Cutoff"
+      ],
+      "default": "Off"
     },
     {
       "key": "spare9",
-      "name": "Unused 9",
-      "min": 0,
+      "name": "Slide Amount",
+      "min": -1,
       "max": 1,
-      "default": 0.0,
-      "live": true
+      "default": 0.5
     },
     {
       "key": "spare10",
-      "name": "Unused 10",
-      "min": 0,
-      "max": 1,
-      "default": 0.0,
-      "live": true
+      "name": "MPE",
+      "options": [
+        "Off",
+        "On"
+      ],
+      "default": "Off"
     },
     {
       "key": "pal_slots",
-      "name": "View Pal Slots",
+      "name": "LFO Spread",
       "min": 0,
       "max": 1,
-      "default": 0.0,
-      "live": true
+      "default": 1.0
     },
     {
       "key": "pal_tables",
@@ -4133,6 +4147,782 @@
     {
       "key": "slot32_eng",
       "name": "View Slot 32 Engine",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_harmonics",
+      "name": "View Ring Harmonics",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_timbre",
+      "name": "View Ring Timbre",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_morph",
+      "name": "View Ring Morph",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_twist",
+      "name": "View Ring Twist",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_grn_mix",
+      "name": "View Ring Grn Mix",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_spring",
+      "name": "View Ring Spring",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_decay",
+      "name": "View Ring Decay",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_colour",
+      "name": "View Ring Colour",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_aux_mix",
+      "name": "View Ring Aux Mix",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_level",
+      "name": "View Ring Level",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_env_pitch",
+      "name": "View Ring Env Pitch",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_env_timbre",
+      "name": "View Ring Env Timbre",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_env_morph",
+      "name": "View Ring Env Morph",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_fine",
+      "name": "View Ring Fine",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_rpl_freq",
+      "name": "View Ring Rpl Freq",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_rpl_res",
+      "name": "View Ring Rpl Res",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_rpl_drive",
+      "name": "View Ring Rpl Drive",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_rpl_mix",
+      "name": "View Ring Rpl Mix",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_rpa_attack",
+      "name": "View Ring Rpa Attack",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_rpa_decay",
+      "name": "View Ring Rpa Decay",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_rpa_slope",
+      "name": "View Ring Rpa Slope",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_rpa_depth",
+      "name": "View Ring Rpa Depth",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_rpb_attack",
+      "name": "View Ring Rpb Attack",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_rpb_decay",
+      "name": "View Ring Rpb Decay",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_rpb_slope",
+      "name": "View Ring Rpb Slope",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_rpb_depth",
+      "name": "View Ring Rpb Depth",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_grn_time",
+      "name": "View Ring Grn Time",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_grn_size",
+      "name": "View Ring Grn Size",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_grn_shape",
+      "name": "View Ring Grn Shape",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_grn_pitch",
+      "name": "View Ring Grn Pitch",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_grn_time_rnd",
+      "name": "View Ring Grn Time Rnd",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_grn_size_rnd",
+      "name": "View Ring Grn Size Rnd",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_grn_shape_rnd",
+      "name": "View Ring Grn Shape Rnd",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_grn_pitch_rnd",
+      "name": "View Ring Grn Pitch Rnd",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_grn_density",
+      "name": "View Ring Grn Density",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_grn_feedback",
+      "name": "View Ring Grn Feedback",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_s1_attack",
+      "name": "View Ring S1 Attack",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_s1_decay",
+      "name": "View Ring S1 Decay",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_s1_slope",
+      "name": "View Ring S1 Slope",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_s1_rate",
+      "name": "View Ring S1 Rate",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_s2_attack",
+      "name": "View Ring S2 Attack",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_s2_decay",
+      "name": "View Ring S2 Decay",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_s2_slope",
+      "name": "View Ring S2 Slope",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_s2_rate",
+      "name": "View Ring S2 Rate",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_s3_attack",
+      "name": "View Ring S3 Attack",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_s3_decay",
+      "name": "View Ring S3 Decay",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_s3_slope",
+      "name": "View Ring S3 Slope",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_s3_rate",
+      "name": "View Ring S3 Rate",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_s4_attack",
+      "name": "View Ring S4 Attack",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_s4_decay",
+      "name": "View Ring S4 Decay",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_s4_slope",
+      "name": "View Ring S4 Slope",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_s4_rate",
+      "name": "View Ring S4 Rate",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_mrb_rate",
+      "name": "View Ring Mrb Rate",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_mrb_tbias",
+      "name": "View Ring Mrb Tbias",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_mrb_jitter",
+      "name": "View Ring Mrb Jitter",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_mrb_gate",
+      "name": "View Ring Mrb Gate",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_mrb_spread",
+      "name": "View Ring Mrb Spread",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_mrb_xbias",
+      "name": "View Ring Mrb Xbias",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_mrb_steps",
+      "name": "View Ring Mrb Steps",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_mrb_dejavu",
+      "name": "View Ring Mrb Dejavu",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "ring_mrb_length",
+      "name": "View Ring Mrb Length",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "v1_press",
+      "name": "View V1 Press",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "v2_press",
+      "name": "View V2 Press",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "v3_press",
+      "name": "View V3 Press",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "v4_press",
+      "name": "View V4 Press",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "v1_slide",
+      "name": "View V1 Slide",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "v2_slide",
+      "name": "View V2 Slide",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "v3_slide",
+      "name": "View V3 Slide",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "v4_slide",
+      "name": "View V4 Slide",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "v1_bend",
+      "name": "View V1 Bend",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "v2_bend",
+      "name": "View V2 Bend",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "v3_bend",
+      "name": "View V3 Bend",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "v4_bend",
+      "name": "View V4 Bend",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "out_level",
+      "name": "View Out Level",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "mpe_state",
+      "name": "View Mpe State",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "signs_scope",
+      "name": "View Signs Scope",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "sg_lane1",
+      "name": "View Sg Lane1",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "sg_lane2",
+      "name": "View Sg Lane2",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "sg_lane3",
+      "name": "View Sg Lane3",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "sg_lane4",
+      "name": "View Sg Lane4",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "sg_lane5",
+      "name": "View Sg Lane5",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "sg_lane6",
+      "name": "View Sg Lane6",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "sg_lane7",
+      "name": "View Sg Lane7",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "sg_lane8",
+      "name": "View Sg Lane8",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "pal_nslots",
+      "name": "View Pal Nslots",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "signs_wave",
+      "name": "View Signs Wave",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "spare_d1",
+      "name": "View Spare D1",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "spare_d2",
+      "name": "View Spare D2",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "spare_d3",
+      "name": "View Spare D3",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "spare_d4",
+      "name": "View Spare D4",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "spare_d5",
+      "name": "View Spare D5",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "spare_d6",
+      "name": "View Spare D6",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "spare_d7",
+      "name": "View Spare D7",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "spare_d8",
+      "name": "View Spare D8",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "spare_d9",
+      "name": "View Spare D9",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "spare_d10",
+      "name": "View Spare D10",
+      "min": 0,
+      "max": 1,
+      "default": 0.0,
+      "live": true
+    },
+    {
+      "key": "spare_d11",
+      "name": "View Spare D11",
       "min": 0,
       "max": 1,
       "default": 0.0,

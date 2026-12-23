@@ -1,7 +1,7 @@
 {
   "name": "Mates",
   "manufacturer": "ModConcepts",
-  "version": "1.3.2",
+  "version": "1.5.0",
   "format": "vst2",
   "kind": "instrument",
   "uid": "MtsM",
@@ -11,5 +11,6 @@
   "file32": "VST/mates-arm32.so",
   "file64": "VST/mates-arm64.so",
   "description": "Macro oscillator playing Rubato Audio's Plaits Palette builds from pads and MIDI, through a circuit-modelled analog multi-mode filter, a circuit-modelled VCA (with a drone mode), a granulator and reverb, with four function generators, eight tempo-locked sine LFOs and a Turing machine-style sequencer / random modulator that can be assigned anywhere. 48 presets. DSP code by Emilie Gillet, MIT.",
-  "license": "MIT"
+  "license": "MIT",
+  "supportsMPE": true
 }
