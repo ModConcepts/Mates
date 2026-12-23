@@ -17,9 +17,29 @@ Includes open-source DSP code by Émilie Gillet (Mutable Instruments), used unde
 
 The source is at [github.com/ModConcepts/Mates](https://github.com/ModConcepts/Mates). Mates is free and open source, and stays that way. If it earns a place in your beats, you can support ModConcepts with a tip on **[Ko-fi](https://ko-fi.com/E2O82BZ5D8)**: it keeps the updates coming.
 
+## What's new in 1.5.1
+
+- **LFO is now called LFO-8**, after its eight lanes. Only the name on screen changes: sounds, presets and saved projects are the same.
+- The MIDI out setup below is corrected: nothing needs turning on in the MPC's Preferences.
+
+### Using Mates MIDI
+
+On the track you want to play (a plugin, MIDI or CV track), set its MIDI input to **Mates MIDI**, then pick the channel from the table. Nothing needs changing in the MPC's Preferences.
+
+| Source | Channel | Message |
+|---|---|---|
+| TURING t1 (Note mode) | 1 | Notes |
+| TURING t2 (Note mode) | 2 | Notes |
+| TURING t3 (Note mode) | 3 | Notes |
+| LFO-8 lanes 1-8 | 1 | CC 20-27 |
+| FG 1-4 | 1 | CC 28-31 |
+| TURING X1-X3 | 1 | CC 32-34 |
+
+If the Mates track itself listens to All inputs, Mates ignores its own notes coming back.
+
 ## What's new in 1.5.0
 
-- **MIDI out to other tracks**: Mates opens a MIDI port, **Mates MIDI**, that any MPC track can take as its input (Preferences > MIDI, turn Track on for it). TURING's notes come out on channels 1-3 (t1, t2, t3, in Note mode), so it can play another synth, a MIDI track or a CV track; LFO lanes 1-8 come out as CC 20-27, FG 1-4 as CC 28-31 and Turing X1-X3 as CC 32-34, on channel 1. If the Mates track itself listens to All inputs, Mates ignores its own notes coming back.
+- **MIDI out to other tracks**: Mates opens a MIDI port, **Mates MIDI**, that any MPC track can take as its MIDI input (see **Using Mates MIDI** above). TURING's notes come out on channels 1-3 (t1, t2, t3, in Note mode), so it can play another synth, a MIDI track or a CV track; LFO lanes 1-8 come out as CC 20-27, FG 1-4 as CC 28-31 and Turing X1-X3 as CC 32-34, on channel 1.
 - **SIGNS is now LFO**, with **SHAPE** (sine > triangle > saw > square) and **SPREAD** (lanes together, up to an eighth of a cycle apart) on Q-Link bank 1 beside RATE and DEPTH. The scope draws the lanes as they are, with a line showing where they are now. LANE and LANE AMT are small touch knobs under them.
 - **MPE from the MPC Live III pads** (and any MPE controller): each note bends, presses and slides on its own. Turn MPE on from the new **EXPRESSION** page (press MOSC until its third page) or the MPC's MPE badge. **PRESS TO** and **SLIDE TO** (both Off to start) send pressure and slide to Timbre, Morph, Harmonics, Twist, LPG Colour, LPG Decay or the filter Cutoff, each with its own amount. **MPE SETTINGS** opens the zone, channel and bend-range page. Without MPE, poly and channel aftertouch and CC74 drive the same routing.
 - **XY touch pad** on the EXPRESSION page: Timbre across, Morph up and down.

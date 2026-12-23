@@ -170,7 +170,7 @@ def tab(skin, name, fn_key, comps, qbounds, sub=0):
     """Every page: TURING's switch in the header (hidden, like the page, under a picker)."""
     hdr = turing_header(skin)
     closed = {("MOSC", 0): B.MPICK_CLOSED, ("FG", 0): B.PICK_CLOSED, ("FG", 1): B.PICK_CLOSED, ("TURING", 1): B.XPICK_CLOSED,
-              ("LFO", 0): LPICK_CLOSED}.get((name, sub))
+              ("LFO-8", 0): LPICK_CLOSED}.get((name, sub))
     if closed:
         for c in hdr:
             c["bounds"]["additionalInvalidatingHandles"].append(closed)
@@ -1138,8 +1138,8 @@ def lane_xy(i):
 
 
 def signs_bg():
-    img, d = page_canvas("LFO", None, None)
-    d = module_bg(img, SG_X, SG_W, "LFO", None, SIGNS_C, HW.TH_SILVER, HW.g_wave)
+    img, d = page_canvas("LFO-8", None, None)
+    d = module_bg(img, SG_X, SG_W, "LFO-8", None, SIGNS_C, HW.TH_SILVER, HW.g_wave)
     x, y, w, h = SG_DISP
     display_box(d, x, y, w, h)
     text(d, (SG_X + 24, SG_SYNC_Y + 20), "SYNC", 10, FAINT, "ls", 1.5)
@@ -1295,7 +1295,7 @@ def lane_pickers(skin):
         comps.append(B.overlay_backdrop(skin, bgf, inv))
         t = A.canvas(400, 30)
         tw = ImageDraw.Draw(t)
-        text(tw, (4, 15), "LFO · LANE %d DESTINATION" % (k + 1), 15, LANE_COLS[k], "lm", 2.5)
+        text(tw, (4, 15), "LFO-8 · LANE %d DESTINATION" % (k + 1), 15, LANE_COLS[k], "lm", 2.5)
         comps.append(B.image_entry(skin.image("lane_pick_title_%d.png" % (k + 1), A.finish(t)), 40, 29, 400, 30, inval=inv))
         c = B.value_label(skin, 450, 30, 560, 28, key, 14, DIM, "left verticallyCentred")
         c["bounds"]["additionalInvalidatingHandles"] += inv
@@ -1363,4 +1363,4 @@ def build_signs(skin):
     comps += lane_pickers(skin)
     q = [(SG_X + 6, SG_KY[0] - 58, SG_W - 12, 278), (DS_X + 12, LN_Y0 - 22, lw + 16, 4 * LN_DY + 8),
          (DS_X + 32 + lw, LN_Y0 - 22, lw + 16, 4 * LN_DY + 8)]
-    tab(skin, "LFO", 5, comps, q)
+    tab(skin, "LFO-8", 5, comps, q)
